@@ -1,0 +1,109 @@
+"""Command line entry point.
+
+    python -m shagent.cli download    # fetch raw parquet shards (pinned revision)
+    python -m shagent.cli prepare     # items.parquet + image files, contract check
+    python -m shagent.cli split       # create (first time) or verify the locked splits
+    python -m shagent.cli embed       # CLIP image + text embeddings (cached, resumable)
+    python -m shagent.cli baseline    # clean baselines -> results/baseline_clean.{json,md}
+    python -m shagent.cli all         # everything above, in order
+"""
+
+from __future__ import annotations
+
+import argparse
+
+from shagent import config
+from shagent.data.contract import load_contract
+
+
+def _items_and_splits():
+    from shagent.data.prepare import load_items
+    from shagent.data.splits import create_or_load_splits
+
+    contract = load_contract(config.CONTRACT_PATH)
+    items, classes = load_items()
+    splits = create_or_load_splits(items, contract.id_column, contract.target.column)
+    return contract, items, classes, splits
+
+
+def cmd_download(_args) -> None:
+    from shagent.data.download import download_raw
+
+    download_raw()
+
+
+def cmd_prepare(_args) -> None:
+    from shagent.data.prepare import prepare
+
+    prepare()
+
+
+def cmd_split(_args) -> None:
+    _, _, _, splits = _items_and_splits()
+    print(f"[splits] ok: {splits['split'].value_counts().to_dict()}")
+
+
+def _embeddings(items, batch_size: int):
+    from shagent.features.embed import ClipEmbedder, embed_items
+
+    embedder = None
+
+    def lazy(kind):
+        def encode(batch):
+            nonlocal embedder
+            if embedder is None:  # only load CLIP if something actually needs embedding
+                embedder = ClipEmbedder()
+            if kind == "image":
+                return embedder.encode_images(batch)
+            return embedder.encode_texts(batch)
+
+        return encode
+
+    return embed_items(
+        items, config.PROCESSED_DIR, lazy("image"), lazy("text"), batch_size=batch_size
+    )
+
+
+def cmd_embed(args) -> None:
+    _, items, _, _ = _items_and_splits()
+    emb = _embeddings(items, args.batch_size)
+    print(f"[embed] image {emb['image'].shape}, text {emb['text'].shape}")
+
+
+def cmd_baseline(args) -> None:
+    from shagent.baseline import run_baselines, save
+    from shagent.features.dataset import build_feature_set
+
+    contract, items, classes, splits = _items_and_splits()
+    emb = _embeddings(items, args.batch_size)
+    fs = build_feature_set(items, splits, emb, contract, classes)
+    save(run_baselines(fs, models=tuple(args.models), seeds=tuple(args.seeds)))
+
+
+def cmd_all(args) -> None:
+    for step in (cmd_download, cmd_prepare, cmd_split, cmd_embed, cmd_baseline):
+        step(args)
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="shagent")
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name, fn in [
+        ("download", cmd_download),
+        ("prepare", cmd_prepare),
+        ("split", cmd_split),
+        ("embed", cmd_embed),
+        ("baseline", cmd_baseline),
+        ("all", cmd_all),
+    ]:
+        p = sub.add_parser(name)
+        p.set_defaults(func=fn)
+        p.add_argument("--batch-size", type=int, default=64)
+        p.add_argument("--models", nargs="+", default=["mlp", "lgbm"], choices=["mlp", "lgbm"])
+        p.add_argument("--seeds", nargs="+", type=int, default=[42, 43, 44])
+    args = parser.parse_args(argv)
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

@@ -11,11 +11,19 @@ __pycache__/
 dist/
 build/
 .eggs/
+.pytest_cache/
+.ruff_cache/
 
 # Virtual environments
 venv/
 .venv/
 env/
+
+# Data and caches (rebuilt with `python -m shagent.cli all`)
+data/raw/
+data/processed/
+data/cache/
+runs/
 
 # IDE
 .vscode/

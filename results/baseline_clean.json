@@ -1,0 +1,1008 @@
+{
+  "meta": {
+    "git_commit": "db3f185",
+    "python": "3.12.10",
+    "dataset": "ashraq/fashion-product-images-small",
+    "revision": "3859c76db2f6f3d3b9a3863345e3ccdbff75879d",
+    "embedding_model": "ViT-B-32/laion2b_s34b_b79k",
+    "classes": [
+      "Casual Shoes",
+      "Flip Flops",
+      "Handbags",
+      "Heels",
+      "Kurtas",
+      "Shirts",
+      "Sports Shoes",
+      "Sunglasses",
+      "Tops",
+      "Tshirts",
+      "Wallets",
+      "Watches"
+    ],
+    "split_sizes": {
+      "train": 16369,
+      "val": 5457,
+      "test": 5457
+    },
+    "feature_dims": {
+      "image": 512,
+      "text": 512,
+      "tabular": 61
+    },
+    "seeds": [
+      42,
+      43,
+      44
+    ]
+  },
+  "runs": [
+    {
+      "model": "mlp",
+      "modalities": "all",
+      "seed": 42,
+      "val": {
+        "macro_f1": 0.994407139756106,
+        "weighted_f1": 0.9939684790093533,
+        "accuracy": 0.9939527212754261,
+        "per_class_f1": {
+          "Casual Shoes": 0.9894366197183099,
+          "Flip Flops": 0.9972602739726028,
+          "Handbags": 0.9985775248933144,
+          "Heels": 0.9943074003795066,
+          "Kurtas": 1.0,
+          "Shirts": 0.9968944099378882,
+          "Sports Shoes": 0.9876543209876543,
+          "Sunglasses": 1.0,
+          "Tops": 0.9747899159663865,
+          "Tshirts": 0.9939652112176074,
+          "Wallets": 1.0,
+          "Watches": 1.0
+        },
+        "n": 5457
+      },
+      "fit_seconds": 47.79,
+      "test": {
+        "macro_f1": 0.9950301229292075,
+        "weighted_f1": 0.9945124965263811,
+        "accuracy": 0.994502473886751,
+        "per_class_f1": {
+          "Casual Shoes": 0.9921121822962313,
+          "Flip Flops": 0.9972602739726028,
+          "Handbags": 0.9985775248933144,
+          "Heels": 0.9981167608286252,
+          "Kurtas": 0.9959294436906377,
+          "Shirts": 0.9945609945609946,
+          "Sports Shoes": 0.9887920298879203,
+          "Sunglasses": 1.0,
+          "Tops": 0.9803370786516854,
+          "Tshirts": 0.9946751863684771,
+          "Wallets": 1.0,
+          "Watches": 1.0
+        },
+        "n": 5457
+      }
+    },
+    {
+      "model": "mlp",
+      "modalities": "all",
+      "seed": 43,
+      "val": {
+        "macro_f1": 0.9942446335755172,
+        "weighted_f1": 0.9941473977980233,
+        "accuracy": 0.9941359721458677,
+        "per_class_f1": {
+          "Casual Shoes": 0.9895104895104895,
+          "Flip Flops": 0.9972602739726028,
+          "Handbags": 0.9971509971509972,
+          "Heels": 0.9923664122137404,
+          "Kurtas": 0.9986431478968792,
+          "Shirts": 0.9976689976689976,
+          "Sports Shoes": 0.9888198757763975,
+          "Sunglasses": 1.0,
+          "Tops": 0.9775280898876404,
+          "Tshirts": 0.9946827366182205,
+          "Wallets": 0.9973045822102425,
+          "Watches": 1.0
+        },
+        "n": 5457
+      },
+      "fit_seconds": 25.81,
+      "test": {
+        "macro_f1": 0.9946981079787366,
+        "weighted_f1": 0.9946969549548054,
+        "accuracy": 0.9946857247571926,
+        "per_class_f1": {
+          "Casual Shoes": 0.9921259842519685,
+          "Flip Flops": 0.9945054945054945,
+          "Handbags": 0.9971509971509972,
+          "Heels": 0.9962264150943396,
+          "Kurtas": 0.9959294436906377,
+          "Shirts": 0.9961149961149961,
+          "Sports Shoes": 0.9912826899128269,
+          "Sunglasses": 1.0,
+          "Tops": 0.9803370786516854,
+          "Tshirts": 0.9953851615193469,
+          "Wallets": 0.9973190348525469,
+          "Watches": 1.0
+        },
+        "n": 5457
+      }
+    },
+    {
+      "model": "mlp",
+      "modalities": "all",
+      "seed": 44,
+      "val": {
+        "macro_f1": 0.9943635367711628,
+        "weighted_f1": 0.9941491399624662,
+        "accuracy": 0.9941359721458677,
+        "per_class_f1": {
+          "Casual Shoes": 0.9894551845342706,
+          "Flip Flops": 1.0,
+          "Handbags": 0.9971509971509972,
+          "Heels": 0.9942857142857143,
+          "Kurtas": 0.9986431478968792,
+          "Shirts": 0.9968895800933126,
+          "Sports Shoes": 0.9888751545117429,
+          "Sunglasses": 1.0,
+          "Tops": 0.9747191011235955,
+          "Tshirts": 0.9950389794472005,
+          "Wallets": 0.9973045822102425,
+          "Watches": 1.0
+        },
+        "n": 5457
+      },
+      "fit_seconds": 13.54,
+      "test": {
+        "macro_f1": 0.9943802229782023,
+        "weighted_f1": 0.9941468456181767,
+        "accuracy": 0.9941359721458677,
+        "per_class_f1": {
+          "Casual Shoes": 0.9921121822962313,
+          "Flip Flops": 0.9972602739726028,
+          "Handbags": 0.9971509971509972,
+          "Heels": 0.9962406015037594,
+          "Kurtas": 0.9959294436906377,
+          "Shirts": 0.9961089494163424,
+          "Sports Shoes": 0.9900249376558603,
+          "Sunglasses": 1.0,
+          "Tops": 0.9760900140646976,
+          "Tshirts": 0.9943262411347518,
+          "Wallets": 0.9973190348525469,
+          "Watches": 1.0
+        },
+        "n": 5457
+      }
+    },
+    {
+      "model": "mlp",
+      "modalities": "image",
+      "seed": 42,
+      "val": {
+        "macro_f1": 0.9554771713034098,
+        "weighted_f1": 0.9549670184350935,
+        "accuracy": 0.9549202858713579,
+        "per_class_f1": {
+          "Casual Shoes": 0.9038961038961039,
+          "Flip Flops": 0.9723756906077348,
+          "Handbags": 0.9928876244665719,
+          "Heels": 0.9584905660377359,
+          "Kurtas": 0.9878869448183042,
+          "Shirts": 0.9822667694680031,
+          "Sports Shoes": 0.8745247148288974,
+          "Sunglasses": 1.0,
+          "Tops": 0.8379888268156425,
+          "Tshirts": 0.9671428571428572,
+          "Wallets": 0.989247311827957,
+          "Watches": 0.9990186457311089
+        },
+        "n": 5457
+      },
+      "fit_seconds": 10.04
+    },
+    {
+      "model": "mlp",
+      "modalities": "image",
+      "seed": 43,
+      "val": {
+        "macro_f1": 0.954708702249515,
+        "weighted_f1": 0.9544491933721018,
+        "accuracy": 0.954370533260033,
+        "per_class_f1": {
+          "Casual Shoes": 0.9019607843137255,
+          "Flip Flops": 0.967391304347826,
+          "Handbags": 0.9957325746799431,
+          "Heels": 0.9518304431599229,
+          "Kurtas": 0.9877551020408163,
+          "Shirts": 0.9806051202482544,
+          "Sports Shoes": 0.8827085852478839,
+          "Sunglasses": 1.0,
+          "Tops": 0.8305084745762712,
+          "Tshirts": 0.9670796460176991,
+          "Wallets": 0.9919137466307277,
+          "Watches": 0.9990186457311089
+        },
+        "n": 5457
+      },
+      "fit_seconds": 12.62
+    },
+    {
+      "model": "mlp",
+      "modalities": "image",
+      "seed": 44,
+      "val": {
+        "macro_f1": 0.9542046346752784,
+        "weighted_f1": 0.9535097686905344,
+        "accuracy": 0.9536375297782664,
+        "per_class_f1": {
+          "Casual Shoes": 0.899911426040744,
+          "Flip Flops": 0.9728260869565217,
+          "Handbags": 0.9957203994293866,
+          "Heels": 0.9566854990583804,
+          "Kurtas": 0.9877216916780355,
+          "Shirts": 0.9798761609907121,
+          "Sports Shoes": 0.8762376237623762,
+          "Sunglasses": 1.0,
+          "Tops": 0.8240343347639485,
+          "Tshirts": 0.9664666431344864,
+          "Wallets": 0.9919571045576407,
+          "Watches": 0.9990186457311089
+        },
+        "n": 5457
+      },
+      "fit_seconds": 24.36
+    },
+    {
+      "model": "mlp",
+      "modalities": "text",
+      "seed": 42,
+      "val": {
+        "macro_f1": 0.9851173299913255,
+        "weighted_f1": 0.98446945595542,
+        "accuracy": 0.9844236760124611,
+        "per_class_f1": {
+          "Casual Shoes": 0.9431920649233544,
+          "Flip Flops": 0.994535519125683,
+          "Handbags": 0.9985775248933144,
+          "Heels": 0.9886363636363636,
+          "Kurtas": 0.9986431478968792,
+          "Shirts": 0.9961149961149961,
+          "Sports Shoes": 0.930622009569378,
+          "Sunglasses": 1.0,
+          "Tops": 0.9774647887323944,
+          "Tshirts": 0.9936215450035436,
+          "Wallets": 1.0,
+          "Watches": 1.0
+        },
+        "n": 5457
+      },
+      "fit_seconds": 9.07
+    },
+    {
+      "model": "mlp",
+      "modalities": "text",
+      "seed": 43,
+      "val": {
+        "macro_f1": 0.9851294462094121,
+        "weighted_f1": 0.9844649182905812,
+        "accuracy": 0.9844236760124611,
+        "per_class_f1": {
+          "Casual Shoes": 0.9499561018437226,
+          "Flip Flops": 0.9945054945054945,
+          "Handbags": 0.9971509971509972,
+          "Heels": 0.9904761904761905,
+          "Kurtas": 0.9986431478968792,
+          "Shirts": 0.9945694336695112,
+          "Sports Shoes": 0.9333333333333333,
+          "Sunglasses": 1.0,
+          "Tops": 0.9734265734265735,
+          "Tshirts": 0.9921875,
+          "Wallets": 0.9973045822102425,
+          "Watches": 1.0
+        },
+        "n": 5457
+      },
+      "fit_seconds": 16.94
+    },
+    {
+      "model": "mlp",
+      "modalities": "text",
+      "seed": 44,
+      "val": {
+        "macro_f1": 0.9861565609402163,
+        "weighted_f1": 0.9857437216387628,
+        "accuracy": 0.9857064321055525,
+        "per_class_f1": {
+          "Casual Shoes": 0.9488536155202821,
+          "Flip Flops": 0.9972602739726028,
+          "Handbags": 0.9971590909090909,
+          "Heels": 0.9904761904761905,
+          "Kurtas": 0.9986431478968792,
+          "Shirts": 0.9968944099378882,
+          "Sports Shoes": 0.9336609336609336,
+          "Sunglasses": 1.0,
+          "Tops": 0.9789621318373072,
+          "Tshirts": 0.9946789641716921,
+          "Wallets": 0.997289972899729,
+          "Watches": 1.0
+        },
+        "n": 5457
+      },
+      "fit_seconds": 12.92
+    },
+    {
+      "model": "mlp",
+      "modalities": "tabular",
+      "seed": 42,
+      "val": {
+        "macro_f1": 0.5679331226450643,
+        "weighted_f1": 0.6167403556544082,
+        "accuracy": 0.6367967747846802,
+        "per_class_f1": {
+          "Casual Shoes": 0.5533333333333333,
+          "Flip Flops": 0.07960199004975124,
+          "Handbags": 0.5478787878787879,
+          "Heels": 0.6775510204081633,
+          "Kurtas": 0.9945945945945946,
+          "Shirts": 0.5095419847328244,
+          "Sports Shoes": 0.8251428571428572,
+          "Sunglasses": 0.5449438202247191,
+          "Tops": 0.5411522633744856,
+          "Tshirts": 0.6279554937413073,
+          "Wallets": 0.07,
+          "Watches": 0.843501326259947
+        },
+        "n": 5457
+      },
+      "fit_seconds": 11.44
+    },
+    {
+      "model": "mlp",
+      "modalities": "tabular",
+      "seed": 43,
+      "val": {
+        "macro_f1": 0.5687920631871569,
+        "weighted_f1": 0.6150823612198006,
+        "accuracy": 0.6355140186915887,
+        "per_class_f1": {
+          "Casual Shoes": 0.5489864864864865,
+          "Flip Flops": 0.10576923076923077,
+          "Handbags": 0.5482625482625483,
+          "Heels": 0.6966292134831461,
+          "Kurtas": 0.991869918699187,
+          "Shirts": 0.5095785440613027,
+          "Sports Shoes": 0.8244444444444444,
+          "Sunglasses": 0.5318559556786704,
+          "Tops": 0.5359342915811088,
+          "Tshirts": 0.6216783216783217,
+          "Wallets": 0.0707070707070707,
+          "Watches": 0.8397887323943662
+        },
+        "n": 5457
+      },
+      "fit_seconds": 7.99
+    },
+    {
+      "model": "mlp",
+      "modalities": "tabular",
+      "seed": 44,
+      "val": {
+        "macro_f1": 0.5599162852058092,
+        "weighted_f1": 0.6075859095949503,
+        "accuracy": 0.6305662451896646,
+        "per_class_f1": {
+          "Casual Shoes": 0.49333333333333335,
+          "Flip Flops": 0.08,
+          "Handbags": 0.5459119496855346,
+          "Heels": 0.6888888888888889,
+          "Kurtas": 0.991869918699187,
+          "Shirts": 0.5081184336198663,
+          "Sports Shoes": 0.8200455580865603,
+          "Sunglasses": 0.5348189415041783,
+          "Tops": 0.5463917525773195,
+          "Tshirts": 0.6274773261672825,
+          "Wallets": 0.06153846153846154,
+          "Watches": 0.8206008583690987
+        },
+        "n": 5457
+      },
+      "fit_seconds": 7.98
+    },
+    {
+      "model": "mlp",
+      "modalities": "image+tabular",
+      "seed": 42,
+      "val": {
+        "macro_f1": 0.9743496221170882,
+        "weighted_f1": 0.9735732575897792,
+        "accuracy": 0.9736118746564046,
+        "per_class_f1": {
+          "Casual Shoes": 0.9790209790209791,
+          "Flip Flops": 0.9753424657534246,
+          "Handbags": 0.9971509971509972,
+          "Heels": 0.9619771863117871,
+          "Kurtas": 0.997289972899729,
+          "Shirts": 0.9852827265685515,
+          "Sports Shoes": 0.9862671660424469,
+          "Sunglasses": 1.0,
+          "Tops": 0.8477951635846372,
+          "Tshirts": 0.967445152158528,
+          "Wallets": 0.9946236559139785,
+          "Watches": 1.0
+        },
+        "n": 5457
+      },
+      "fit_seconds": 11.89
+    },
+    {
+      "model": "mlp",
+      "modalities": "image+tabular",
+      "seed": 43,
+      "val": {
+        "macro_f1": 0.9737254076681264,
+        "weighted_f1": 0.9727430819780786,
+        "accuracy": 0.9728788711746381,
+        "per_class_f1": {
+          "Casual Shoes": 0.9760425909494232,
+          "Flip Flops": 0.9836065573770492,
+          "Handbags": 0.9943019943019943,
+          "Heels": 0.9630996309963099,
+          "Kurtas": 0.997289972899729,
+          "Shirts": 0.9853054911059551,
+          "Sports Shoes": 0.9862671660424469,
+          "Sunglasses": 1.0,
+          "Tops": 0.8427128427128427,
+          "Tshirts": 0.9668313338038109,
+          "Wallets": 0.989247311827957,
+          "Watches": 1.0
+        },
+        "n": 5457
+      },
+      "fit_seconds": 9.23
+    },
+    {
+      "model": "mlp",
+      "modalities": "image+tabular",
+      "seed": 44,
+      "val": {
+        "macro_f1": 0.9735766151544549,
+        "weighted_f1": 0.9726325460994272,
+        "accuracy": 0.9728788711746381,
+        "per_class_f1": {
+          "Casual Shoes": 0.9770723104056437,
+          "Flip Flops": 0.986449864498645,
+          "Handbags": 0.9928876244665719,
+          "Heels": 0.9661654135338346,
+          "Kurtas": 0.997289972899729,
+          "Shirts": 0.9830769230769231,
+          "Sports Shoes": 0.9862671660424469,
+          "Sunglasses": 1.0,
+          "Tops": 0.8396501457725948,
+          "Tshirts": 0.9675370501058574,
+          "Wallets": 0.9865229110512129,
+          "Watches": 1.0
+        },
+        "n": 5457
+      },
+      "fit_seconds": 12.07
+    },
+    {
+      "model": "lgbm",
+      "modalities": "all",
+      "seed": 42,
+      "val": {
+        "macro_f1": 0.9917042229859856,
+        "weighted_f1": 0.9919538620131992,
+        "accuracy": 0.9919369617005681,
+        "per_class_f1": {
+          "Casual Shoes": 0.9851007887817704,
+          "Flip Flops": 0.9917355371900827,
+          "Handbags": 0.9971590909090909,
+          "Heels": 0.9849056603773585,
+          "Kurtas": 0.9986431478968792,
+          "Shirts": 0.9953271028037384,
+          "Sports Shoes": 0.9875621890547264,
+          "Sunglasses": 1.0,
+          "Tops": 0.9691011235955056,
+          "Tshirts": 0.9936260623229461,
+          "Wallets": 0.997289972899729,
+          "Watches": 1.0
+        },
+        "n": 5457
+      },
+      "fit_seconds": 61.62,
+      "test": {
+        "macro_f1": 0.992703478723498,
+        "weighted_f1": 0.9921342011999387,
+        "accuracy": 0.9921202125710097,
+        "per_class_f1": {
+          "Casual Shoes": 0.9895287958115183,
+          "Flip Flops": 0.9945054945054945,
+          "Handbags": 0.9971509971509972,
+          "Heels": 0.9943502824858758,
+          "Kurtas": 0.9945652173913043,
+          "Shirts": 0.9921875,
+          "Sports Shoes": 0.9874686716791979,
+          "Sunglasses": 1.0,
+          "Tops": 0.9704641350210971,
+          "Tshirts": 0.9922206506364922,
+          "Wallets": 1.0,
+          "Watches": 1.0
+        },
+        "n": 5457
+      }
+    },
+    {
+      "model": "lgbm",
+      "modalities": "all",
+      "seed": 43,
+      "val": {
+        "macro_f1": 0.9920834031495427,
+        "weighted_f1": 0.9921300783539923,
+        "accuracy": 0.9921202125710097,
+        "per_class_f1": {
+          "Casual Shoes": 0.9886264216972879,
+          "Flip Flops": 0.9917355371900827,
+          "Handbags": 0.9971590909090909,
+          "Heels": 0.9905123339658444,
+          "Kurtas": 0.9986431478968792,
+          "Shirts": 0.9945525291828794,
+          "Sports Shoes": 0.9888198757763975,
+          "Sunglasses": 1.0,
+          "Tops": 0.9647390691114246,
+          "Tshirts": 0.9929228591648974,
+          "Wallets": 0.997289972899729,
+          "Watches": 1.0
+        },
+        "n": 5457
+      },
+      "fit_seconds": 57.02,
+      "test": {
+        "macro_f1": 0.9922468678569314,
+        "weighted_f1": 0.9915765223785784,
+        "accuracy": 0.9915704599596848,
+        "per_class_f1": {
+          "Casual Shoes": 0.988666085440279,
+          "Flip Flops": 0.9945054945054945,
+          "Handbags": 0.9985775248933144,
+          "Heels": 0.9924528301886792,
+          "Kurtas": 0.9959294436906377,
+          "Shirts": 0.9921875,
+          "Sports Shoes": 0.9874686716791979,
+          "Sunglasses": 1.0,
+          "Tops": 0.9660056657223796,
+          "Tshirts": 0.9911691981631933,
+          "Wallets": 1.0,
+          "Watches": 1.0
+        },
+        "n": 5457
+      }
+    },
+    {
+      "model": "lgbm",
+      "modalities": "all",
+      "seed": 44,
+      "val": {
+        "macro_f1": 0.9920698070500045,
+        "weighted_f1": 0.9921276001418524,
+        "accuracy": 0.9921202125710097,
+        "per_class_f1": {
+          "Casual Shoes": 0.987719298245614,
+          "Flip Flops": 0.9945054945054945,
+          "Handbags": 0.9971590909090909,
+          "Heels": 0.9867674858223062,
+          "Kurtas": 0.9986431478968792,
+          "Shirts": 0.9945525291828794,
+          "Sports Shoes": 0.9888198757763975,
+          "Sunglasses": 1.0,
+          "Tops": 0.9661016949152542,
+          "Tshirts": 0.9932790944464096,
+          "Wallets": 0.997289972899729,
+          "Watches": 1.0
+        },
+        "n": 5457
+      },
+      "fit_seconds": 55.77,
+      "test": {
+        "macro_f1": 0.9925920272522464,
+        "weighted_f1": 0.9919525232427743,
+        "accuracy": 0.9919369617005681,
+        "per_class_f1": {
+          "Casual Shoes": 0.9895287958115183,
+          "Flip Flops": 0.9945054945054945,
+          "Handbags": 0.9971509971509972,
+          "Heels": 0.9924528301886792,
+          "Kurtas": 0.9945652173913043,
+          "Shirts": 0.9921875,
+          "Sports Shoes": 0.9887359198998749,
+          "Sunglasses": 1.0,
+          "Tops": 0.9704641350210971,
+          "Tshirts": 0.9915134370579916,
+          "Wallets": 1.0,
+          "Watches": 1.0
+        },
+        "n": 5457
+      }
+    },
+    {
+      "model": "lgbm",
+      "modalities": "image",
+      "seed": 42,
+      "val": {
+        "macro_f1": 0.952250199872868,
+        "weighted_f1": 0.9510897295310539,
+        "accuracy": 0.9514385193329669,
+        "per_class_f1": {
+          "Casual Shoes": 0.9018932874354562,
+          "Flip Flops": 0.9698630136986301,
+          "Handbags": 0.9943181818181818,
+          "Heels": 0.9678638941398866,
+          "Kurtas": 0.981029810298103,
+          "Shirts": 0.9836829836829837,
+          "Sports Shoes": 0.8692307692307693,
+          "Sunglasses": 1.0,
+          "Tops": 0.8093158660844251,
+          "Tshirts": 0.9606741573033708,
+          "Wallets": 0.9891304347826086,
+          "Watches": 1.0
+        },
+        "n": 5457
+      },
+      "fit_seconds": 29.76
+    },
+    {
+      "model": "lgbm",
+      "modalities": "image",
+      "seed": 43,
+      "val": {
+        "macro_f1": 0.9497444067899933,
+        "weighted_f1": 0.9485420565502365,
+        "accuracy": 0.9490562580172256,
+        "per_class_f1": {
+          "Casual Shoes": 0.8957264957264958,
+          "Flip Flops": 0.9725274725274725,
+          "Handbags": 0.9929278642149929,
+          "Heels": 0.973384030418251,
+          "Kurtas": 0.9743589743589743,
+          "Shirts": 0.9829457364341085,
+          "Sports Shoes": 0.8582474226804123,
+          "Sunglasses": 1.0,
+          "Tops": 0.8035450516986706,
+          "Tshirts": 0.9596632760434936,
+          "Wallets": 0.9836065573770492,
+          "Watches": 1.0
+        },
+        "n": 5457
+      },
+      "fit_seconds": 27.12
+    },
+    {
+      "model": "lgbm",
+      "modalities": "image",
+      "seed": 44,
+      "val": {
+        "macro_f1": 0.9492360215767603,
+        "weighted_f1": 0.9481159209572442,
+        "accuracy": 0.9485065054059006,
+        "per_class_f1": {
+          "Casual Shoes": 0.8957795004306632,
+          "Flip Flops": 0.9696969696969697,
+          "Handbags": 0.9943181818181818,
+          "Heels": 0.9678638941398866,
+          "Kurtas": 0.9714285714285714,
+          "Shirts": 0.9844961240310077,
+          "Sports Shoes": 0.8633461047254151,
+          "Sunglasses": 1.0,
+          "Tops": 0.8023426061493412,
+          "Tshirts": 0.9579537491240364,
+          "Wallets": 0.9836065573770492,
+          "Watches": 1.0
+        },
+        "n": 5457
+      },
+      "fit_seconds": 27.76
+    },
+    {
+      "model": "lgbm",
+      "modalities": "text",
+      "seed": 42,
+      "val": {
+        "macro_f1": 0.9816237505628512,
+        "weighted_f1": 0.9809596041935789,
+        "accuracy": 0.98094190947407,
+        "per_class_f1": {
+          "Casual Shoes": 0.9385964912280702,
+          "Flip Flops": 0.9917355371900827,
+          "Handbags": 0.9957325746799431,
+          "Heels": 0.9847908745247148,
+          "Kurtas": 0.9986431478968792,
+          "Shirts": 0.9937888198757764,
+          "Sports Shoes": 0.9183168316831684,
+          "Sunglasses": 1.0,
+          "Tops": 0.9701280227596017,
+          "Tshirts": 0.9904627340162486,
+          "Wallets": 0.997289972899729,
+          "Watches": 1.0
+        },
+        "n": 5457
+      },
+      "fit_seconds": 27.55
+    },
+    {
+      "model": "lgbm",
+      "modalities": "text",
+      "seed": 43,
+      "val": {
+        "macro_f1": 0.9823126449293184,
+        "weighted_f1": 0.9816833666032153,
+        "accuracy": 0.9816749129558365,
+        "per_class_f1": {
+          "Casual Shoes": 0.9431321084864392,
+          "Flip Flops": 0.9917355371900827,
+          "Handbags": 0.9943019943019943,
+          "Heels": 0.9829222011385199,
+          "Kurtas": 0.9986431478968792,
+          "Shirts": 0.9929961089494164,
+          "Sports Shoes": 0.927860696517413,
+          "Sunglasses": 1.0,
+          "Tops": 0.96875,
+          "Tshirts": 0.9901199717713479,
+          "Wallets": 0.997289972899729,
+          "Watches": 1.0
+        },
+        "n": 5457
+      },
+      "fit_seconds": 31.01
+    },
+    {
+      "model": "lgbm",
+      "modalities": "text",
+      "seed": 44,
+      "val": {
+        "macro_f1": 0.9811782094092295,
+        "weighted_f1": 0.980597955550389,
+        "accuracy": 0.9805754077331867,
+        "per_class_f1": {
+          "Casual Shoes": 0.9377738825591586,
+          "Flip Flops": 0.9917355371900827,
+          "Handbags": 0.9957325746799431,
+          "Heels": 0.9829222011385199,
+          "Kurtas": 0.9972826086956522,
+          "Shirts": 0.993006993006993,
+          "Sports Shoes": 0.9219330855018587,
+          "Sunglasses": 1.0,
+          "Tops": 0.9660056657223796,
+          "Tshirts": 0.9904559915164369,
+          "Wallets": 0.997289972899729,
+          "Watches": 1.0
+        },
+        "n": 5457
+      },
+      "fit_seconds": 30.17
+    },
+    {
+      "model": "lgbm",
+      "modalities": "tabular",
+      "seed": 42,
+      "val": {
+        "macro_f1": 0.5737313955505475,
+        "weighted_f1": 0.6163888746856512,
+        "accuracy": 0.6367967747846802,
+        "per_class_f1": {
+          "Casual Shoes": 0.4911550468262227,
+          "Flip Flops": 0.1826086956521739,
+          "Handbags": 0.5566502463054187,
+          "Heels": 0.7184466019417476,
+          "Kurtas": 0.9945945945945946,
+          "Shirts": 0.5135135135135135,
+          "Sports Shoes": 0.8251428571428572,
+          "Sunglasses": 0.5423728813559322,
+          "Tops": 0.492379835873388,
+          "Tshirts": 0.6370740856517662,
+          "Wallets": 0.08780487804878048,
+          "Watches": 0.8430335097001763
+        },
+        "n": 5457
+      },
+      "fit_seconds": 8.51
+    },
+    {
+      "model": "lgbm",
+      "modalities": "tabular",
+      "seed": 43,
+      "val": {
+        "macro_f1": 0.5725694893920809,
+        "weighted_f1": 0.6161816485982989,
+        "accuracy": 0.6371632765255635,
+        "per_class_f1": {
+          "Casual Shoes": 0.493801652892562,
+          "Flip Flops": 0.16740088105726872,
+          "Handbags": 0.5602923264311814,
+          "Heels": 0.7209302325581395,
+          "Kurtas": 0.9945945945945946,
+          "Shirts": 0.5134615384615384,
+          "Sports Shoes": 0.826879271070615,
+          "Sunglasses": 0.5423728813559322,
+          "Tops": 0.4928571428571429,
+          "Tshirts": 0.6363921077356718,
+          "Wallets": 0.07881773399014778,
+          "Watches": 0.8430335097001763
+        },
+        "n": 5457
+      },
+      "fit_seconds": 6.89
+    },
+    {
+      "model": "lgbm",
+      "modalities": "tabular",
+      "seed": 44,
+      "val": {
+        "macro_f1": 0.5703981455848471,
+        "weighted_f1": 0.6137001756546198,
+        "accuracy": 0.6351475169507055,
+        "per_class_f1": {
+          "Casual Shoes": 0.4860392967942089,
+          "Flip Flops": 0.16143497757847533,
+          "Handbags": 0.5592185592185592,
+          "Heels": 0.7159533073929961,
+          "Kurtas": 0.9945945945945946,
+          "Shirts": 0.5129682997118156,
+          "Sports Shoes": 0.8260869565217391,
+          "Sunglasses": 0.5423728813559322,
+          "Tops": 0.48180677540777916,
+          "Tshirts": 0.6342064714946071,
+          "Wallets": 0.08780487804878048,
+          "Watches": 0.8422907488986784
+        },
+        "n": 5457
+      },
+      "fit_seconds": 5.76
+    },
+    {
+      "model": "lgbm",
+      "modalities": "image+tabular",
+      "seed": 42,
+      "val": {
+        "macro_f1": 0.9716895831677969,
+        "weighted_f1": 0.9697455963849299,
+        "accuracy": 0.9699468572475719,
+        "per_class_f1": {
+          "Casual Shoes": 0.9788732394366197,
+          "Flip Flops": 0.9782608695652174,
+          "Handbags": 0.9971590909090909,
+          "Heels": 0.969811320754717,
+          "Kurtas": 0.9959404600811907,
+          "Shirts": 0.9844479004665629,
+          "Sports Shoes": 0.9862671660424469,
+          "Sunglasses": 1.0,
+          "Tops": 0.8214804063860668,
+          "Tshirts": 0.958904109589041,
+          "Wallets": 0.9891304347826086,
+          "Watches": 1.0
+        },
+        "n": 5457
+      },
+      "fit_seconds": 28.31
+    },
+    {
+      "model": "lgbm",
+      "modalities": "image+tabular",
+      "seed": 43,
+      "val": {
+        "macro_f1": 0.9722151135817977,
+        "weighted_f1": 0.9708053718993706,
+        "accuracy": 0.9708631115997801,
+        "per_class_f1": {
+          "Casual Shoes": 0.9780509218612818,
+          "Flip Flops": 0.9808219178082191,
+          "Handbags": 0.9929278642149929,
+          "Heels": 0.9717514124293786,
+          "Kurtas": 0.997289972899729,
+          "Shirts": 0.985981308411215,
+          "Sports Shoes": 0.9862671660424469,
+          "Sunglasses": 1.0,
+          "Tops": 0.8314285714285714,
+          "Tshirts": 0.9612403100775194,
+          "Wallets": 0.9808219178082191,
+          "Watches": 1.0
+        },
+        "n": 5457
+      },
+      "fit_seconds": 28.02
+    },
+    {
+      "model": "lgbm",
+      "modalities": "image+tabular",
+      "seed": 44,
+      "val": {
+        "macro_f1": 0.9703308606532798,
+        "weighted_f1": 0.9686854447974772,
+        "accuracy": 0.9688473520249221,
+        "per_class_f1": {
+          "Casual Shoes": 0.9798068481123793,
+          "Flip Flops": 0.9808219178082191,
+          "Handbags": 0.9915014164305949,
+          "Heels": 0.975517890772128,
+          "Kurtas": 0.997289972899729,
+          "Shirts": 0.982101167315175,
+          "Sports Shoes": 0.9862671660424469,
+          "Sunglasses": 1.0,
+          "Tops": 0.810966810966811,
+          "Tshirts": 0.9588752196836555,
+          "Wallets": 0.9808219178082191,
+          "Watches": 1.0
+        },
+        "n": 5457
+      },
+      "fit_seconds": 28.81
+    }
+  ],
+  "summary": [
+    {
+      "model": "mlp",
+      "modalities": "all",
+      "val_macro_f1_mean": 0.9943384367009287,
+      "val_macro_f1_std": 6.86759289548074e-05,
+      "test_macro_f1_mean": 0.9947028179620488,
+      "test_macro_f1_std": 0.0002653414461107704,
+      "test_accuracy_mean": 0.9944413902632704
+    },
+    {
+      "model": "mlp",
+      "modalities": "image",
+      "val_macro_f1_mean": 0.9547968360760678,
+      "val_macro_f1_std": 0.0005232354766394361
+    },
+    {
+      "model": "mlp",
+      "modalities": "text",
+      "val_macro_f1_mean": 0.9854677790469847,
+      "val_macro_f1_std": 0.0004870674648807405
+    },
+    {
+      "model": "mlp",
+      "modalities": "tabular",
+      "val_macro_f1_mean": 0.5655471570126768,
+      "val_macro_f1_std": 0.003997039128550471
+    },
+    {
+      "model": "mlp",
+      "modalities": "image+tabular",
+      "val_macro_f1_mean": 0.9738838816465565,
+      "val_macro_f1_std": 0.00033488350456984696
+    },
+    {
+      "model": "lgbm",
+      "modalities": "all",
+      "val_macro_f1_mean": 0.9919524777285109,
+      "val_macro_f1_std": 0.00017563034356359348,
+      "test_macro_f1_mean": 0.9925141246108918,
+      "test_macro_f1_std": 0.00019437933191600665,
+      "test_accuracy_mean": 0.9918758780770874
+    },
+    {
+      "model": "lgbm",
+      "modalities": "image",
+      "val_macro_f1_mean": 0.9504102094132071,
+      "val_macro_f1_std": 0.0013175197784702525
+    },
+    {
+      "model": "lgbm",
+      "modalities": "text",
+      "val_macro_f1_mean": 0.9817048683004663,
+      "val_macro_f1_std": 0.00046666979962757646
+    },
+    {
+      "model": "lgbm",
+      "modalities": "tabular",
+      "val_macro_f1_mean": 0.5722330101758252,
+      "val_macro_f1_std": 0.0013814370611044723
+    },
+    {
+      "model": "lgbm",
+      "modalities": "image+tabular",
+      "val_macro_f1_mean": 0.9714118524676247,
+      "val_macro_f1_std": 0.0007939156256683833
+    }
+  ]
+}

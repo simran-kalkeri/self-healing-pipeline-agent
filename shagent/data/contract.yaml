@@ -1,0 +1,33 @@
+# Dataset contract for Fashion Product Images (Small).
+# The pipeline refuses to train on data that violates it, and later weeks
+# use it to detect schema faults (renamed columns, changed types, null spikes).
+
+name: fashion-products-small
+id_column: id
+
+target:
+  column: articleType
+  task: multiclass
+  top_k_classes: 12          # keep the 12 most frequent article types
+
+modalities:
+  image:
+    column: image_path       # path relative to data/processed/
+  text:
+    column: text             # productDisplayName
+
+tabular:
+  categorical: [gender, baseColour, season, usage]
+  numeric: [year]
+
+# Kept in items.parquet for analysis, but never used as model features.
+excluded_columns:
+  - column: masterCategory
+    reason: parent category of articleType (label leakage)
+  - column: subCategory
+    reason: parent category of articleType (label leakage)
+
+max_null_fraction:
+  default: 0.05
+  text: 0.0
+  image_path: 0.0

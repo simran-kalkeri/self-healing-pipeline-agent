@@ -29,6 +29,19 @@ class TabularSpec(BaseModel):
         return [*self.categorical, *self.numeric]
 
 
+class TextMasking(BaseModel):
+    """Remove words that name the label from the text before any model sees it.
+
+    Product titles usually end with the category ("Puma Men Black Casual Shoes"),
+    which turns the task into string matching. Masking forces the model to use
+    the image, the rest of the title (brand, colour, style) and the tabular columns.
+    """
+
+    terms_from_columns: list[str] = Field(default_factory=list)
+    extra_terms: list[str] = Field(default_factory=list)
+    keep_original_as: str | None = "text_raw"
+
+
 class ExcludedColumn(BaseModel):
     column: str
     reason: str
@@ -40,6 +53,7 @@ class Contract(BaseModel):
     target: TargetSpec
     modalities: dict[Literal["image", "text"], ModalitySpec]
     tabular: TabularSpec
+    text_masking: TextMasking | None = None
     excluded_columns: list[ExcludedColumn] = Field(default_factory=list)
     max_null_fraction: dict[str, float] = Field(default_factory=lambda: {"default": 0.05})
 

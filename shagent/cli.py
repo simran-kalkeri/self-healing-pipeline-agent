@@ -1,11 +1,12 @@
 """Command line entry point.
 
-    python -m shagent.cli download    # fetch raw parquet shards (pinned revision)
-    python -m shagent.cli prepare     # items.parquet + image files, contract check
-    python -m shagent.cli split       # create (first time) or verify the locked splits
-    python -m shagent.cli embed       # CLIP image + text embeddings (cached, resumable)
-    python -m shagent.cli baseline    # clean baselines -> results/baseline_clean.{json,md}
-    python -m shagent.cli all         # everything above, in order
+python -m shagent.cli download    # fetch raw parquet shards (pinned revision)
+python -m shagent.cli prepare     # items.parquet + image files, contract check
+python -m shagent.cli split       # create (first time) or verify the locked splits
+python -m shagent.cli embed       # CLIP image + text embeddings (cached, resumable)
+python -m shagent.cli baseline    # clean baselines -> results/baseline_clean.{json,md}
+python -m shagent.cli all         # everything above, in order
+python -m shagent.cli bench-detect [--only F1 F2]   # week 2 fault bench
 """
 
 from __future__ import annotations
@@ -43,7 +44,7 @@ def cmd_split(_args) -> None:
     print(f"[splits] ok: {splits['split'].value_counts().to_dict()}")
 
 
-def _embeddings(items, batch_size: int):
+def _embeddings(items, batch_size: int, base_dir=None):
     from shagent.features.embed import ClipEmbedder, embed_items
 
     embedder = None
@@ -60,7 +61,7 @@ def _embeddings(items, batch_size: int):
         return encode
 
     return embed_items(
-        items, config.PROCESSED_DIR, lazy("image"), lazy("text"), batch_size=batch_size
+        items, base_dir or config.PROCESSED_DIR, lazy("image"), lazy("text"), batch_size=batch_size
     )
 
 
@@ -80,6 +81,29 @@ def cmd_baseline(args) -> None:
     save(run_baselines(fs, models=tuple(args.models), seeds=tuple(args.seeds)))
 
 
+def cmd_bench_detect(args) -> None:
+    from shagent.fault_bench import run_bench, save
+    from shagent.faults import Dataset
+
+    contract, items, classes, splits = _items_and_splits()
+    ds = Dataset(items, splits, config.PROCESSED_DIR, contract.id_column)
+
+    def embed(d):
+        return _embeddings(d.items, args.batch_size, d.base_dir)
+
+    save(
+        run_bench(
+            ds,
+            contract,
+            classes,
+            embed,
+            only=args.only,
+            seed=args.seeds[0],
+            train=not args.no_train,
+        )
+    )
+
+
 def cmd_all(args) -> None:
     for step in (cmd_download, cmd_prepare, cmd_split, cmd_embed, cmd_baseline):
         step(args)
@@ -95,12 +119,15 @@ def main(argv: list[str] | None = None) -> None:
         ("embed", cmd_embed),
         ("baseline", cmd_baseline),
         ("all", cmd_all),
+        ("bench-detect", cmd_bench_detect),
     ]:
         p = sub.add_parser(name)
         p.set_defaults(func=fn)
         p.add_argument("--batch-size", type=int, default=64)
         p.add_argument("--models", nargs="+", default=["mlp", "lgbm"], choices=["mlp", "lgbm"])
         p.add_argument("--seeds", nargs="+", type=int, default=[42, 43, 44])
+        p.add_argument("--only", nargs="+", default=None, help="bench-detect: e.g. F1 F2")
+        p.add_argument("--no-train", action="store_true", help="bench-detect: detection only")
     args = parser.parse_args(argv)
     args.func(args)
 

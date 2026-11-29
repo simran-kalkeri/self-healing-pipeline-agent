@@ -83,3 +83,20 @@ def test_split_lock_rejects_changed_items(prepared, tmp_path):
     create_or_load_splits(items, "id", "articleType", sp, lock)
     with pytest.raises(SplitLockError):
         create_or_load_splits(items.iloc[1:], "id", "articleType", sp, lock)
+
+
+def test_grouped_split_keeps_each_group_in_one_split():
+    import numpy as np
+    import pandas as pd
+
+    from shagent.data.splits import make_splits
+
+    rng = np.random.default_rng(0)
+    n = 600
+    items = pd.DataFrame({"id": np.arange(n), "y": rng.choice(["a", "b", "c"], n)})
+    items["dup_group"] = items["id"] // 3  # groups of three re-listings
+    items["y"] = items.groupby("dup_group")["y"].transform("first")
+    splits = make_splits(items, "id", "y", group_column="dup_group")
+    per_group = items.merge(splits, on="id").groupby("dup_group")["split"].nunique()
+    assert per_group.max() == 1
+    assert splits["split"].value_counts(normalize=True)["train"] == pytest.approx(0.6, abs=0.03)

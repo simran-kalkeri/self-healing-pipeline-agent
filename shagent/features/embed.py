@@ -102,14 +102,37 @@ def embed_items(
     batch_size: int = 64,
     shard_size: int = 2048,
 ) -> dict[str, np.ndarray]:
-    """Embed every row (reusing cached content) and return arrays aligned with *items*."""
-    dirs = cache_dirs(cache_root, model_tag)
-    img_paths = [str(base_dir / p) for p in items[image_col]]
-    img_keys = [hash_file(p) for p in img_paths]
-    texts = items[text_col].astype(str).tolist()
-    txt_keys = [hash_text(t) for t in texts]
+    """Embed every row (reusing cached content) and return arrays aligned with *items*.
 
-    img_cache, txt_cache = ContentCache(dirs["image"]), ContentCache(dirs["text"])
-    _fill_cache(img_cache, img_keys, img_paths, encode_images, batch_size, shard_size, "images")
-    _fill_cache(txt_cache, txt_keys, texts, encode_texts, batch_size * 4, shard_size, "texts")
-    return {"image": img_cache.lookup(img_keys), "text": txt_cache.lookup(txt_keys)}
+    A missing image (null path or unreadable file) or missing text (null or blank)
+    becomes a zero vector, so a missing-modality fault degrades the model instead of
+    crashing it. The diagnostics report such rows separately.
+    """
+    dirs = cache_dirs(cache_root, model_tag)
+    img_paths = [_present_file(base_dir, p) for p in items[image_col]]
+    texts = [t if isinstance(t, str) and t.strip() else None for t in items[text_col]]
+
+    out = {}
+    for kind, inputs, encode, bs in (
+        ("image", img_paths, encode_images, batch_size),
+        ("text", texts, encode_texts, batch_size * 4),
+    ):
+        present = [i for i, v in enumerate(inputs) if v is not None]
+        keys = [hash_file(inputs[i]) if kind == "image" else hash_text(inputs[i]) for i in present]
+        cache = ContentCache(dirs[kind])
+        _fill_cache(cache, keys, [inputs[i] for i in present], encode, bs, shard_size, kind + "s")
+        if present:
+            vecs = cache.lookup(keys)
+            arr = np.zeros((len(inputs), vecs.shape[1]), dtype=np.float32)
+            arr[present] = vecs
+        else:
+            arr = np.zeros((len(inputs), cache.dim or 1), dtype=np.float32)
+        out[kind] = arr
+    return out
+
+
+def _present_file(base_dir: Path, rel) -> str | None:
+    if not isinstance(rel, str) or not rel:
+        return None
+    path = base_dir / rel
+    return str(path) if path.is_file() and path.stat().st_size > 0 else None

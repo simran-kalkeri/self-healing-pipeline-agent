@@ -34,7 +34,10 @@ def _git_commit() -> str:
     try:
         return subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"],
-            capture_output=True, text=True, check=True, cwd=config.ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=config.ROOT,
         ).stdout.strip()
     except Exception:
         return "unknown"

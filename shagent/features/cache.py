@@ -38,6 +38,10 @@ class ContentCache:
                 for key, vec in zip(data["keys"], data["vectors"], strict=True):
                     self._index[str(key)] = vec
 
+    @property
+    def dim(self) -> int | None:
+        return len(next(iter(self._index.values()))) if self._index else None
+
     def __len__(self) -> int:
         return len(self._index)
 

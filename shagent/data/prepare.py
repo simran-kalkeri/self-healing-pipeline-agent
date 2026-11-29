@@ -12,11 +12,14 @@ import io
 import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 from PIL import Image
 
 from shagent import config
 from shagent.data.contract import Contract, load_contract, validate
+from shagent.data.dedup import duplicate_groups
+from shagent.data.masking import build_pattern, mask_terms, mask_text
 
 _JPEG_MAGIC = b"\xff\xd8\xff"
 
@@ -72,6 +75,20 @@ def prepare(
     items["image_path"] = image_paths
     items["text"] = items["text"].astype(str)
 
+    masking = contract.text_masking
+    if masking:
+        values = [v for c in masking.terms_from_columns for v in raw[c].dropna().unique()]
+        pattern = build_pattern(mask_terms(values, masking.extra_terms))
+        if masking.keep_original_as:
+            items[masking.keep_original_as] = items["text"]
+        items["text"] = mask_text(items["text"], pattern)
+
+    # near-duplicate re-listings share a group, so splitting never separates them
+    texts = items["text"].str.lower().to_numpy()
+    groups = duplicate_groups(texts, [processed_dir / p for p in items["image_path"]])
+    items["dup_group"] = items[contract.id_column].to_numpy()[groups]
+    n_dup = int(len(items) - len(np.unique(groups)))
+
     keep = [contract.id_column, "image_path", "text", *contract.tabular.columns, target]
     keep += [e.column for e in contract.excluded_columns if e.column in items.columns]
     items = items[keep].sort_values(contract.id_column).reset_index(drop=True)
@@ -91,9 +108,13 @@ def prepare(
         "target": target,
         "classes": classes,
         "class_counts": {c: int(counts[c]) for c in classes},
+        "near_duplicate_rows": n_dup,
     }
     (processed_dir / "metadata.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
-    print(f"[prepare] kept {len(items)}/{n_raw} rows, {len(classes)} classes")
+    print(
+        f"[prepare] kept {len(items)}/{n_raw} rows, {len(classes)} classes, "
+        f"{n_dup} rows are near-duplicates of another row (grouped for splitting)"
+    )
     return items
 
 

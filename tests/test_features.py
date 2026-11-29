@@ -68,8 +68,12 @@ def test_tabular_encoder_uses_train_statistics_only():
 def test_build_feature_set_aligns_blocks_labels_and_splits(prepared, contract, tmp_path):
     items, processed = prepared
     emb = embed_items(
-        items, processed, fake_image_encoder, fake_text_encoder,
-        cache_root=tmp_path / "c", model_tag="fake",
+        items,
+        processed,
+        fake_image_encoder,
+        fake_text_encoder,
+        cache_root=tmp_path / "c",
+        model_tag="fake",
     )
     splits = make_splits(items, "id", "articleType")
     classes = ["Shirts", "Shoes", "Watches"]

@@ -33,10 +33,23 @@ def make_splits(
     target: str,
     fractions: dict[str, float] = config.SPLIT_FRACTIONS,
     seed: int = config.SEED,
+    group_column: str | None = None,
 ) -> pd.DataFrame:
-    """Return a DataFrame [id, split] with stratified train/val/test assignment."""
+    """Return a DataFrame [id, split] with stratified train/val/test assignment.
+
+    With *group_column*, whole groups are assigned to one split (stratified by each
+    group's first label), so near-duplicate items never end up on both sides.
+    """
     if abs(sum(fractions.values()) - 1.0) > 1e-9:
         raise ValueError(f"split fractions must sum to 1, got {fractions}")
+    if group_column and group_column in items.columns:
+        groups = items.groupby(group_column, sort=True)[target].first().reset_index()
+        unit = make_splits(groups, group_column, target, fractions, seed)
+        split_of = dict(zip(unit[group_column], unit["split"], strict=True))
+        out = pd.DataFrame(
+            {id_column: items[id_column].to_numpy(), "split": items[group_column].map(split_of)}
+        )
+        return out.sort_values(id_column).reset_index(drop=True)
     ids, y = items[id_column].to_numpy(), items[target].to_numpy()
     test_frac = fractions["test"]
     val_frac = fractions["val"] / (1.0 - test_frac)
@@ -61,17 +74,19 @@ def create_or_load_splits(
     splits_path: Path = config.SPLITS_PATH,
     lock_path: Path = config.SPLITS_LOCK_PATH,
     seed: int = config.SEED,
+    group_column: str | None = "dup_group",
 ) -> pd.DataFrame:
     """Create splits on first use; afterwards load and verify them against the lock."""
     if lock_path.exists():
         return load_splits(splits_path, lock_path, id_column, expected_ids=items[id_column])
 
-    splits = make_splits(items, id_column, target, seed=seed)
+    splits = make_splits(items, id_column, target, seed=seed, group_column=group_column)
     splits_path.parent.mkdir(parents=True, exist_ok=True)
     splits.to_parquet(splits_path, index=False)
     test_ids = splits.loc[splits["split"] == "test", id_column]
     lock = {
         "seed": seed,
+        "grouped_by": group_column if group_column in items.columns else None,
         "counts": splits["split"].value_counts().to_dict(),
         "test_ids_sha256": _ids_hash(test_ids),
         "all_ids_sha256": _ids_hash(splits[id_column]),

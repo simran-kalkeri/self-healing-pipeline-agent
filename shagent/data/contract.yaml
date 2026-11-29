@@ -8,7 +8,8 @@ id_column: id
 target:
   column: articleType
   task: multiclass
-  top_k_classes: 12          # keep the 12 most frequent article types
+  top_k_classes: 30          # 30 most frequent article types (>= 288 items each),
+                             # incl. confusable groups: shoe types, tops, bottoms, bags
 
 modalities:
   image:
@@ -20,12 +21,28 @@ tabular:
   categorical: [gender, baseColour, season, usage]
   numeric: [year]
 
+# Titles name the category ("Puma Men Black Casual Shoes"): unmasked, text alone
+# scored 0.986 macro-F1 on the 12-class task. We strip every category word, so the
+# model must combine the image, the remaining title (brand, colour, style) and tabular.
+text_masking:
+  terms_from_columns: [articleType, subCategory]
+  extra_terms: [t-shirt, t-shirts, tshirt, tee, tees, kurta, kurti, sneaker, slipper,
+                slippers, trunk, trunks, boxer, boxers, brief, bag, deo, sunglass,
+                spectacle, flipflop, flip-flop, flip-flops, trackpant, trackpants,
+                eau de toilette, eau de parfum, edt, edp, body spray, lip colour, lipcolour]
+  keep_original_as: text_raw
+
 # Kept in items.parquet for analysis, but never used as model features.
 excluded_columns:
   - column: masterCategory
     reason: parent category of articleType (label leakage)
   - column: subCategory
     reason: parent category of articleType (label leakage)
+
+  - column: text_raw
+    reason: unmasked title, names the label (kept to measure leakage)
+  - column: dup_group
+    reason: near-duplicate group id, used only to keep re-listings in one split
 
 max_null_fraction:
   default: 0.05

@@ -20,6 +20,7 @@ dependencies = [
     "pyyaml>=6",
     "tqdm>=4.66",
     "huggingface_hub>=0.22",
+    "langgraph>=0.2",
 ]
 
 [project.optional-dependencies]

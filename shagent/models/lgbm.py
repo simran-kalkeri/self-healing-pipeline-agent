@@ -43,10 +43,18 @@ class LGBMModel:
             verbose=-1,
         )
 
-    def fit(self, train: Blocks, y_train: np.ndarray, val: Blocks, y_val: np.ndarray) -> LGBMModel:
+    def fit(
+        self,
+        train: Blocks,
+        y_train: np.ndarray,
+        val: Blocks,
+        y_val: np.ndarray,
+        sample_weight: np.ndarray | None = None,
+    ) -> LGBMModel:
         self.clf.fit(
             _concat(train),
             y_train,
+            sample_weight=sample_weight,
             eval_set=[(_concat(val), y_val)],
             callbacks=[lgb.early_stopping(self.early_stopping_rounds, verbose=False)],
         )

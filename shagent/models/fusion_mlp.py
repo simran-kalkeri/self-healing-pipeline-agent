@@ -54,6 +54,7 @@ class FusionMLP:
         max_epochs: int = 40,
         patience: int = 5,
         class_weight: np.ndarray | None = None,
+        modality_dropout: float = 0.0,
     ) -> None:
         self.n_classes = n_classes
         self.seed = seed
@@ -61,20 +62,32 @@ class FusionMLP:
         self.lr, self.weight_decay = lr, weight_decay
         self.batch_size, self.max_epochs, self.patience = batch_size, max_epochs, patience
         self.class_weight = class_weight
+        # zero a whole modality per training row with this probability, so the model
+        # learns to cope when an image or a text is missing (a zero vector) at test time
+        self.modality_dropout = modality_dropout
         self.net: _Net | None = None
         self.history: list[dict] = []
 
     def _tensors(self, blocks: Blocks) -> list[torch.Tensor]:
         return [torch.as_tensor(blocks[m], dtype=torch.float32) for m in self.net.order]
 
-    def fit(self, train: Blocks, y_train: np.ndarray, val: Blocks, y_val: np.ndarray) -> FusionMLP:
+    def fit(
+        self,
+        train: Blocks,
+        y_train: np.ndarray,
+        val: Blocks,
+        y_val: np.ndarray,
+        sample_weight: np.ndarray | None = None,
+    ) -> FusionMLP:
         torch.manual_seed(self.seed)
         gen = torch.Generator().manual_seed(self.seed)
         dims = {m: b.shape[1] for m, b in train.items()}
         self.net = _Net(dims, self.n_classes, self.hidden, self.dropout)
         opt = torch.optim.AdamW(self.net.parameters(), lr=self.lr, weight_decay=self.weight_decay)
         weight = None if self.class_weight is None else torch.as_tensor(self.class_weight).float()
-        loss_fn = nn.CrossEntropyLoss(weight=weight)
+        loss_fn = nn.CrossEntropyLoss(weight=weight, reduction="none")
+        sw = torch.ones(len(y_train)) if sample_weight is None else torch.as_tensor(sample_weight)
+        sw = sw.float() / sw.float().mean()
 
         xs, y = self._tensors(train), torch.as_tensor(y_train, dtype=torch.long)
         best_f1, best_state, bad_epochs = -1.0, None, 0
@@ -85,7 +98,10 @@ class FusionMLP:
             for start in range(0, len(y), self.batch_size):
                 idx = perm[start : start + self.batch_size]
                 opt.zero_grad()
-                loss = loss_fn(self.net([x[idx] for x in xs]), y[idx])
+                batch = [x[idx] for x in xs]
+                if self.modality_dropout > 0:
+                    batch = self._drop_modalities(batch, gen)
+                loss = (loss_fn(self.net(batch), y[idx]) * sw[idx]).mean()
                 loss.backward()
                 opt.step()
                 total += loss.item() * len(idx)
@@ -99,6 +115,12 @@ class FusionMLP:
                     break
         self.net.load_state_dict(best_state)
         return self
+
+    def _drop_modalities(self, batch: list[torch.Tensor], gen) -> list[torch.Tensor]:
+        n = len(batch[0])
+        drop = torch.rand(n, len(batch), generator=gen) < self.modality_dropout
+        drop[drop.all(dim=1)] = False  # always keep at least one modality
+        return [x * (~drop[:, k]).unsqueeze(1) for k, x in enumerate(batch)]
 
     def predict_proba(self, blocks: Blocks) -> np.ndarray:
         if self.net is None:

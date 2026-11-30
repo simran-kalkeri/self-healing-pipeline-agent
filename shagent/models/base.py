@@ -12,7 +12,14 @@ Blocks = dict[str, np.ndarray]
 class Model(Protocol):
     name: str
 
-    def fit(self, train: Blocks, y_train: np.ndarray, val: Blocks, y_val: np.ndarray) -> Model: ...
+    def fit(
+        self,
+        train: Blocks,
+        y_train: np.ndarray,
+        val: Blocks,
+        y_val: np.ndarray,
+        sample_weight: np.ndarray | None = None,
+    ) -> Model: ...
 
     def predict_proba(self, blocks: Blocks) -> np.ndarray: ...
 

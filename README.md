@@ -10,8 +10,9 @@ See [BUILD_PLAN.md](BUILD_PLAN.md) for the full design. The previous tabular-onl
 |---|---|---|
 | 1 | Data, contract, locked splits, embedding cache, fusion MLP + LightGBM, clean baseline | ✅ done |
 | 2 | Fault bench (F1–F8) + diagnostics, measured on the real data | ✅ done |
-| 3 | Agent core (LangGraph loop, repairs, budget, traces) | next |
-| 4–8 | Unseen faults, full benchmark, uploads, production service | planned |
+| 3 | Agent core (LangGraph loop, repairs, rollback, budget, traces) | ✅ done |
+| 4 | Unseen faults (profile diff, error slices, generated repairs) | next |
+| 5–8 | Full benchmark + baselines, uploads, production service | planned |
 
 ## Week 1: foundation
 
@@ -80,6 +81,51 @@ What this shows:
 - **Side effects are reported honestly.** F2 and F8 tabular also trigger `drift`, and the women-subgroup drop also triggers `class_balance`; Week 3's agent has to rank these to choose the right repair.
 - Colour-cast row recall is 59% because the drift classifier only flags the images it is confident about; the shift itself is found with AUC 1.00.
 
+## Week 3: the agent
+
+A LangGraph loop ([`shagent/agent/graph.py`](shagent/agent/graph.py)) that diagnoses the data, decides on a repair, applies it, measures the result, and keeps or rolls back the change:
+
+```
+contract_check ─┬─> diagnose ─> train_eval ─> record ─> validate ─┬─> decide ─> repair ─┐
+                └──(contract broken: skip the other tools)──^      └─> final_report      │
+      ^─────────────────────────────────────────────────────────────────────────────────┘
+```
+
+- **Repairs are pure functions on versions** ([`shagent/repairs`](shagent/repairs)). A `Version` holds the dataset, the effective contract, the training config and sample weights; a repair returns a child version and never mutates its parent, so a rollback is exact. Repairs change **train rows only** (pipeline-level fixes such as mapping a renamed column back apply to every row, as they would to new data). At most 20% of train rows can be dropped in total and no class can be removed, so the agent cannot buy val F1 by deleting hard rows.
+- **12 actions with typed params:** `REPAIR_SCHEMA`, `DEDUPLICATE`, `RELABEL_OR_DROP_NOISY`, `DROP_CORRUPT_IMAGES`, `DROP_FEATURE` (blank leaked values, paint out a corner stamp, or drop a column), `MODALITY_DROPOUT_TRAINING`, `CLASS_WEIGHTS`, `RESAMPLE_TRAIN_ONLY`, `IMPORTANCE_REWEIGHT`, `SWITCH_MODEL`, `TUNE_HYPERPARAMETERS`, `STOP`.
+- **Every repair is judged in the next loop, against the version it was applied to** (this fixes v3's scoring bugs):
+  - success → score += max(Δval F1, 0) + 0.01·finding resolved + 0.05·crash fixed;
+  - failure → score −= 0.01 + max(−Δval F1, 0), and the repair is **rolled back**;
+  - an action that fails twice is marked ineffective for the run.
+  - `DEDUPLICATE` and `REPAIR_SCHEMA` are judged by the finding alone: removing leaked twins *lowers* the inflated val F1, and a crashed pipeline has no F1. Mitigations (class weights, reweighting, modality dropout) leave the finding firing, so they count as success when val F1 does not drop and the finding is then marked handled.
+- **Policies** ([`shagent/agent/policy.py`](shagent/agent/policy.py)):
+  - `RulePolicy`: a fixed priority order (schema → leakage → missing modality → image quality → shortcut → labels → drift → balance) and a playbook of actions per finding. This is the baseline the LLM must beat.
+  - `LLMPolicy`: reads only the compact `DiagnosticReport` JSON, the step history and the action scores, and returns a Pydantic `Decision` (diagnosis, cited evidence, action, params, confidence). An invalid answer is retried once with the error, then the rules take over; a guardrail forces the schema fix first; responses are cached by prompt hash. Groq (`llama-3.3-70b-versatile`, temperature 0) via `GROQ_API_KEY` in `.env`.
+  - `RandomPolicy`: a random valid action per step (benchmark baseline).
+- **Stop conditions:** `HEALTHY` (no open findings), `NOTHING_LEFT` (every known repair tried), `STAGNATION` (3 steps without success), `POLICY_STOP`, `MAX_STEPS`, and LLM-call / token / wall-time budgets.
+- **Traces:** each node writes a line to `runs/<id>/trace.jsonl`; each run writes `report.json` and `report.md`. The locked test split is scored once, at the end, for the initial and the final version.
+
+**Heal bench** (`python -m shagent.cli heal`, rule policy, seed 42) → [`results/heal_bench_rules.md`](results/heal_bench_rules.md). Recovery is the share of the lost test macro-F1 won back, shown when the fault cost at least 0.005:
+
+| Scenario | Test F1 broken → after | Recovery | Repairs kept |
+|---|---|---|---|
+| clean | 0.950 → 0.950 | — (no change, stops `HEALTHY`) | — |
+| F7 column renamed | **crash** → 0.950 | restored | REPAIR_SCHEMA |
+| F4 3 classes at 5% | 0.939 → 0.947 | **78%** | CLASS_WEIGHTS |
+| F8 watermark 6 classes | 0.937 → 0.947 | **74%** | DROP_FEATURE (stamp painted out) |
+| F8 leaked usage codes | 0.926 → 0.943 | **72%** | DROP_FEATURE, REPAIR_SCHEMA |
+| F7 usage all null | 0.941 → 0.943 | 26% | REPAIR_SCHEMA (drop the empty feature) |
+| F6 drop 90% of women | 0.928 → 0.931 | 15% | IMPORTANCE_REWEIGHT, RESAMPLE_TRAIN_ONLY |
+| F1 label noise 20% | 0.933 → 0.935 | 12% | RELABEL_OR_DROP_NOISY |
+| F2, F3 ×2, F5, F6 colour cast, F7 year as text | no real loss | — | the matching repair, test F1 within ±0.003 |
+
+What this shows:
+
+- **On the six faults that cost F1, the rule agent wins back 46% on average, and restores the crashed pipeline.** It never ends worse than the broken model by more than 0.003 (seed noise), and on clean data it changes nothing.
+- **Rollback catches bad repairs.** In the first run, removing watermarked photos lost real image signal; the agent measured −0.005 val F1, rolled it back twice and stopped. Painting the stamp out instead keeps the photo and recovers 74%.
+- **Weak spots, stated plainly:** label noise is found well (80% recall) but only 12% of the loss comes back, because some relabels are wrong; the women-subgroup drop and the all-null column lose signal that reweighting cannot recreate. These are where an LLM choosing params (or a stricter drop), and Week 4's error-slice analysis, have to do better.
+- The LLM policy is implemented and tested with a scripted model; its real-data run, against these rule-based numbers and a random baseline, is part of the Week 5 benchmark.
+
 ## Run it
 
 Requires Python 3.11 or 3.12. Everything runs on CPU. The first embedding pass over ~30k images takes a while; after that it's cached.
@@ -94,7 +140,7 @@ python -m shagent.cli all          # download → prepare → split → embed �
 pytest -q                          # tests use a tiny synthetic dataset, no network
 ```
 
-Individual steps: `download`, `prepare`, `split`, `embed`, `baseline`, `bench-detect` (options: `--models mlp lgbm`, `--seeds 42 43 44`, `--batch-size 64`).
+Individual steps: `download`, `prepare`, `split`, `embed`, `baseline`, `bench-detect`, `heal` (options: `--policy rules|llm|random`, `--max-steps 6`, `--only F1 F7`, `--models mlp lgbm`, `--seeds 42 43 44`, `--batch-size 64`).
 
 ## Layout
 
@@ -106,11 +152,14 @@ shagent/
 ├── models/              fusion MLP, LightGBM, metrics
 ├── faults/              F1–F8 injectors with ground truth
 ├── diagnostics/         one detection tool per fault family
+├── repairs/             versioned pipeline state + 12 repair actions
+├── agent/               LangGraph loop, policies (rules / LLM / random), memory, traces
 ├── fault_bench.py       inject → embed → diagnose → train → score
+├── heal_bench.py        inject → agent repairs → score on the locked test split
 ├── baseline.py          clean baselines and report
 └── cli.py
 tests/                   synthetic fixtures, no network
-results/                 committed baseline and bench numbers
+results/                 committed baseline, detection and heal bench numbers
 legacy/v3/               previous tabular-only version
 ```
 

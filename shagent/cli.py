@@ -7,11 +7,13 @@ python -m shagent.cli embed       # CLIP image + text embeddings (cached, resuma
 python -m shagent.cli baseline    # clean baselines -> results/baseline_clean.{json,md}
 python -m shagent.cli all         # everything above, in order
 python -m shagent.cli bench-detect [--only F1 F2]   # week 2 fault bench
+python -m shagent.cli heal [--only F1 F7] [--policy rules|llm|random]   # week 3 agent
 """
 
 from __future__ import annotations
 
 import argparse
+import sys
 
 from shagent import config
 from shagent.data.contract import load_contract
@@ -104,6 +106,42 @@ def cmd_bench_detect(args) -> None:
     )
 
 
+def cmd_heal(args) -> None:
+    from shagent.agent.policy import LLMPolicy, RandomPolicy, RulePolicy
+    from shagent.faults import Dataset
+    from shagent.heal_bench import run_heal_bench, save
+
+    contract, items, classes, splits = _items_and_splits()
+    ds = Dataset(items, splits, config.PROCESSED_DIR, contract.id_column)
+
+    def embed(d):
+        return _embeddings(d.items, args.batch_size, d.base_dir)
+
+    def make_policy():
+        if args.policy == "llm":
+            from shagent.agent.llm import CachedLLM, GroqClient
+
+            return LLMPolicy(CachedLLM(GroqClient()))
+        if args.policy == "random":
+            return RandomPolicy(seed=args.seeds[0])
+        return RulePolicy()
+
+    save(
+        run_heal_bench(
+            ds,
+            contract,
+            classes,
+            embed,
+            make_policy,
+            only=args.only,
+            seed=args.seeds[0],
+            max_steps=args.max_steps,
+            tag=args.policy,
+        ),
+        merge=bool(args.only),
+    )
+
+
 def cmd_all(args) -> None:
     for step in (cmd_download, cmd_prepare, cmd_split, cmd_embed, cmd_baseline):
         step(args)
@@ -120,6 +158,7 @@ def main(argv: list[str] | None = None) -> None:
         ("baseline", cmd_baseline),
         ("all", cmd_all),
         ("bench-detect", cmd_bench_detect),
+        ("heal", cmd_heal),
     ]:
         p = sub.add_parser(name)
         p.set_defaults(func=fn)
@@ -128,7 +167,11 @@ def main(argv: list[str] | None = None) -> None:
         p.add_argument("--seeds", nargs="+", type=int, default=[42, 43, 44])
         p.add_argument("--only", nargs="+", default=None, help="bench-detect: e.g. F1 F2")
         p.add_argument("--no-train", action="store_true", help="bench-detect: detection only")
+        p.add_argument("--policy", default="rules", choices=["rules", "llm", "random"])
+        p.add_argument("--max-steps", type=int, default=6, help="heal: repair steps per run")
     args = parser.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):  # Windows consoles: never die on a symbol
+        stream.reconfigure(errors="replace")
     args.func(args)
 
 

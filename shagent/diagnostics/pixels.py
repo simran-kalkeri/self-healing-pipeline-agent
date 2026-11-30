@@ -58,11 +58,25 @@ def image_stats(path: str | Path | None) -> dict[str, float]:
     }
 
 
+_MEMO: dict[tuple, dict[str, float]] = {}
+
+
+def _cached_stats(path: Path) -> dict[str, float]:
+    st = path.stat()
+    key = (str(path), st.st_mtime_ns, st.st_size)
+    if key not in _MEMO:
+        _MEMO[key] = image_stats(path)
+    return _MEMO[key]
+
+
 def stats_table(base_dir: Path, image_paths: pd.Series) -> pd.DataFrame:
+    """Stats per image; memoised by (path, mtime, size) so an agent loop that
+    re-diagnoses the same files does not re-read them."""
     rows = []
     for rel in image_paths:
         path = base_dir / rel if isinstance(rel, str) and rel else None
-        rows.append(image_stats(path if path is not None and path.is_file() else None))
+        ok = path is not None and path.is_file()
+        rows.append(_cached_stats(path) if ok else image_stats(None))
     return pd.DataFrame(rows, index=image_paths.index, columns=STAT_COLUMNS)
 
 

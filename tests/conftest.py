@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from PIL import Image
+from world import world  # noqa: F401 (fashion-like world for fault and agent tests)
 
 from shagent.data.contract import Contract
 

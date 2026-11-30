@@ -157,6 +157,14 @@ def label_issues(ctx: Context, fire_rate: float = 0.10) -> Finding:
     flips = pd.Series(names[np.nanargmax(np.where(above, proba, -1), axis=1)][suspect])
     pairs = (names[y][suspect] + " -> " + flips.to_numpy()).tolist()
     top_pairs = pd.Series(pairs).value_counts().head(5).to_dict()
+    # the relabel repair reuses these instead of fitting the out-of-fold model again
+    ctx._cache["label_suggestions"] = pd.DataFrame(
+        {
+            "id": ctx.ids[train][suspect],
+            "suggested": flips.to_numpy(),
+            "confidence": np.nanmax(np.where(above, proba, -1), axis=1)[suspect],
+        }
+    )
     return Finding(
         diagnostic="label_issues",
         fired=rate > fire_rate,

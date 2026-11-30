@@ -1,0 +1,363 @@
+{
+  "seed": 42,
+  "policy": "rules",
+  "clean_test_f1": 0.9497709368366339,
+  "scenarios": [
+    {
+      "scenario": "clean",
+      "fault": null,
+      "expected": null,
+      "test_broken": 0.9497709368366339,
+      "test_after": 0.9497709368366339,
+      "recovery": null,
+      "crashed_before": false,
+      "actions": [],
+      "tried": [],
+      "stop_reason": "HEALTHY",
+      "steps": 0,
+      "rows_dropped": 0,
+      "changelog": [],
+      "llm_calls": 0,
+      "tokens": 0,
+      "seconds": 374.6,
+      "run_dir": "runs\\heal\\rules\\clean"
+    },
+    {
+      "scenario": "F1 label noise 20%",
+      "fault": "F1",
+      "expected": "label_issues",
+      "test_broken": 0.9326813464986068,
+      "test_after": 0.9347957985094297,
+      "recovery": 0.12372748374886079,
+      "crashed_before": false,
+      "actions": [
+        "RELABEL_OR_DROP_NOISY"
+      ],
+      "tried": [
+        "RELABEL_OR_DROP_NOISY"
+      ],
+      "stop_reason": "HEALTHY",
+      "steps": 1,
+      "rows_dropped": 1107,
+      "changelog": [
+        "relabelled 3198 train rows (out-of-fold confidence >= 0.60)",
+        "dropped 1107 low-confidence suspects"
+      ],
+      "llm_calls": 0,
+      "tokens": 0,
+      "seconds": 422.4,
+      "run_dir": "runs\\heal\\rules\\f1-label-noise-20"
+    },
+    {
+      "scenario": "F2 corrupt images 25%",
+      "fault": "F2",
+      "expected": "image_quality",
+      "test_broken": 0.9517282893219721,
+      "test_after": 0.9509032721809849,
+      "recovery": null,
+      "crashed_before": false,
+      "actions": [
+        "DROP_CORRUPT_IMAGES",
+        "MODALITY_DROPOUT_TRAINING"
+      ],
+      "tried": [
+        "DROP_CORRUPT_IMAGES",
+        "MODALITY_DROPOUT_TRAINING"
+      ],
+      "stop_reason": "HEALTHY",
+      "steps": 2,
+      "rows_dropped": 0,
+      "changelog": [
+        "removed the image of 5281 train rows (corrupted); they train on text and tabular only",
+        "train the fusion MLP with modality dropout 0.25"
+      ],
+      "llm_calls": 0,
+      "tokens": 0,
+      "seconds": 4938.9,
+      "run_dir": "runs\\heal\\rules\\f2-corrupt-images-25"
+    },
+    {
+      "scenario": "F3 missing text 40%",
+      "fault": "F3",
+      "expected": "missing_modality",
+      "test_broken": 0.9504081492714661,
+      "test_after": 0.951622903492149,
+      "recovery": null,
+      "crashed_before": false,
+      "actions": [
+        "MODALITY_DROPOUT_TRAINING"
+      ],
+      "tried": [
+        "MODALITY_DROPOUT_TRAINING"
+      ],
+      "stop_reason": "HEALTHY",
+      "steps": 1,
+      "rows_dropped": 0,
+      "changelog": [
+        "train the fusion MLP with modality dropout 0.25"
+      ],
+      "llm_calls": 0,
+      "tokens": 0,
+      "seconds": 424.5,
+      "run_dir": "runs\\heal\\rules\\f3-missing-text-40"
+    },
+    {
+      "scenario": "F3 missing image 30%",
+      "fault": "F3",
+      "expected": "missing_modality",
+      "test_broken": 0.9484132365973742,
+      "test_after": 0.9460342284481748,
+      "recovery": null,
+      "crashed_before": false,
+      "actions": [
+        "MODALITY_DROPOUT_TRAINING"
+      ],
+      "tried": [
+        "MODALITY_DROPOUT_TRAINING"
+      ],
+      "stop_reason": "HEALTHY",
+      "steps": 1,
+      "rows_dropped": 0,
+      "changelog": [
+        "train the fusion MLP with modality dropout 0.25"
+      ],
+      "llm_calls": 0,
+      "tokens": 0,
+      "seconds": 332.5,
+      "run_dir": "runs\\heal\\rules\\f3-missing-image-30"
+    },
+    {
+      "scenario": "F4 3 classes at 5%",
+      "fault": "F4",
+      "expected": "class_balance",
+      "test_broken": 0.9384894340708375,
+      "test_after": 0.9473414018640337,
+      "recovery": 0.784644384437314,
+      "crashed_before": false,
+      "actions": [
+        "CLASS_WEIGHTS"
+      ],
+      "tried": [
+        "CLASS_WEIGHTS"
+      ],
+      "stop_reason": "HEALTHY",
+      "steps": 1,
+      "rows_dropped": 0,
+      "changelog": [
+        "weight the loss by inverse class frequency (train)"
+      ],
+      "llm_calls": 0,
+      "tokens": 0,
+      "seconds": 343.6,
+      "run_dir": "runs\\heal\\rules\\f4-3-classes-at-5"
+    },
+    {
+      "scenario": "F5 val->train leak 10%",
+      "fault": "F5",
+      "expected": "leakage",
+      "test_broken": 0.9519139539716093,
+      "test_after": 0.9516397852201878,
+      "recovery": null,
+      "crashed_before": false,
+      "actions": [
+        "DEDUPLICATE"
+      ],
+      "tried": [
+        "DEDUPLICATE"
+      ],
+      "stop_reason": "HEALTHY",
+      "steps": 1,
+      "rows_dropped": 714,
+      "changelog": [
+        "removed 714 train rows that duplicate val rows"
+      ],
+      "llm_calls": 0,
+      "tokens": 0,
+      "seconds": 376.0,
+      "run_dir": "runs\\heal\\rules\\f5-val-train-leak-10"
+    },
+    {
+      "scenario": "F6 drop 90% of women (train)",
+      "fault": "F6",
+      "expected": "drift",
+      "test_broken": 0.9281295585226579,
+      "test_after": 0.9314326047677189,
+      "recovery": 0.1526264268911164,
+      "crashed_before": false,
+      "actions": [
+        "IMPORTANCE_REWEIGHT",
+        "RESAMPLE_TRAIN_ONLY"
+      ],
+      "tried": [
+        "IMPORTANCE_REWEIGHT",
+        "CLASS_WEIGHTS",
+        "RESAMPLE_TRAIN_ONLY"
+      ],
+      "stop_reason": "HEALTHY",
+      "steps": 3,
+      "rows_dropped": 0,
+      "changelog": [
+        "importance weights from gender (clipped at 10, max weight 6.6)",
+        "oversample small classes in train to half the median class size"
+      ],
+      "llm_calls": 0,
+      "tokens": 0,
+      "seconds": 555.7,
+      "run_dir": "runs\\heal\\rules\\f6-drop-90-of-women-train"
+    },
+    {
+      "scenario": "F6 colour cast 30% (train)",
+      "fault": "F6",
+      "expected": "drift",
+      "test_broken": 0.9512242326180155,
+      "test_after": 0.9488369424123463,
+      "recovery": null,
+      "crashed_before": false,
+      "actions": [
+        "IMPORTANCE_REWEIGHT"
+      ],
+      "tried": [
+        "IMPORTANCE_REWEIGHT"
+      ],
+      "stop_reason": "HEALTHY",
+      "steps": 1,
+      "rows_dropped": 0,
+      "changelog": [
+        "importance weights from image (clipped at 10, max weight 3.5)"
+      ],
+      "llm_calls": 0,
+      "tokens": 0,
+      "seconds": 472.3,
+      "run_dir": "runs\\heal\\rules\\f6-colour-cast-30-train"
+    },
+    {
+      "scenario": "F7 column renamed",
+      "fault": "F7",
+      "expected": "schema_check",
+      "test_broken": null,
+      "test_after": 0.9497709368366339,
+      "recovery": 1.0,
+      "crashed_before": true,
+      "actions": [
+        "REPAIR_SCHEMA"
+      ],
+      "tried": [
+        "REPAIR_SCHEMA"
+      ],
+      "stop_reason": "HEALTHY",
+      "steps": 1,
+      "rows_dropped": 0,
+      "changelog": [
+        "renamed column 'base_colour' back to 'baseColour'"
+      ],
+      "llm_calls": 0,
+      "tokens": 0,
+      "seconds": 317.7,
+      "run_dir": "runs\\heal\\rules\\f7-column-renamed"
+    },
+    {
+      "scenario": "F7 year as text",
+      "fault": "F7",
+      "expected": "schema_check",
+      "test_broken": 0.9494972277137799,
+      "test_after": 0.9494972277137799,
+      "recovery": null,
+      "crashed_before": false,
+      "actions": [
+        "REPAIR_SCHEMA"
+      ],
+      "tried": [
+        "REPAIR_SCHEMA"
+      ],
+      "stop_reason": "HEALTHY",
+      "steps": 1,
+      "rows_dropped": 0,
+      "changelog": [
+        "cast 'year' to numeric (1870 unparseable values -> null)",
+        "filled 1870 nulls in 'year' with the train median 2012"
+      ],
+      "llm_calls": 0,
+      "tokens": 0,
+      "seconds": 321.6,
+      "run_dir": "runs\\heal\\rules\\f7-year-as-text"
+    },
+    {
+      "scenario": "F7 usage all null",
+      "fault": "F7",
+      "expected": "schema_check",
+      "test_broken": 0.9409147194292075,
+      "test_after": 0.9432426478847957,
+      "recovery": 0.26285809714158076,
+      "crashed_before": false,
+      "actions": [
+        "REPAIR_SCHEMA"
+      ],
+      "tried": [
+        "REPAIR_SCHEMA"
+      ],
+      "stop_reason": "HEALTHY",
+      "steps": 1,
+      "rows_dropped": 0,
+      "changelog": [
+        "dropped feature 'usage' (100% null: no signal left)"
+      ],
+      "llm_calls": 0,
+      "tokens": 0,
+      "seconds": 314.5,
+      "run_dir": "runs\\heal\\rules\\f7-usage-all-null"
+    },
+    {
+      "scenario": "F8 leaked usage codes",
+      "fault": "F8",
+      "expected": "shortcut",
+      "test_broken": 0.92626497673962,
+      "test_after": 0.9432426478847957,
+      "recovery": 0.7222709081060874,
+      "crashed_before": false,
+      "actions": [
+        "DROP_FEATURE",
+        "REPAIR_SCHEMA"
+      ],
+      "tried": [
+        "DROP_FEATURE",
+        "REPAIR_SCHEMA"
+      ],
+      "stop_reason": "HEALTHY",
+      "steps": 2,
+      "rows_dropped": 0,
+      "changelog": [
+        "blanked 'usage' on 20179 train rows whose value never appears in val (leaked codes)",
+        "dropped feature 'usage' (54% null: no signal left)"
+      ],
+      "llm_calls": 0,
+      "tokens": 0,
+      "seconds": 613.6,
+      "run_dir": "runs\\heal\\rules\\f8-leaked-usage-codes"
+    },
+    {
+      "scenario": "F8 watermark 6 classes",
+      "fault": "F8",
+      "expected": "shortcut",
+      "test_broken": 0.9370927796071915,
+      "test_after": 0.946499062152163,
+      "recovery": 0.7419282135993134,
+      "crashed_before": false,
+      "actions": [
+        "DROP_FEATURE"
+      ],
+      "tried": [
+        "DROP_FEATURE"
+      ],
+      "stop_reason": "HEALTHY",
+      "steps": 1,
+      "rows_dropped": 0,
+      "changelog": [
+        "painted out the corner stamp on 3186 train images (background colour); the rest of each photo is kept"
+      ],
+      "llm_calls": 0,
+      "tokens": 0,
+      "seconds": 1086.8,
+      "run_dir": "runs\\heal\\rules\\f8-watermark-6-classes"
+    }
+  ]
+}

@@ -25,6 +25,9 @@ class Trained:
     slices: dict = field(default_factory=dict)
     model: object | None = None
     test: tuple | None = None  # (blocks, y), scored only by the final report
+    val_ids: np.ndarray | None = None
+    val_y: np.ndarray | None = None
+    val_proba: np.ndarray | None = None
 
     @property
     def val_f1(self) -> float | None:
@@ -103,4 +106,13 @@ def train_eval(version: Version, emb: dict, classes: list[str], seed: int = 42) 
     val = evaluate(va.y, proba, classes)
     items = ds.items.assign(__id__=ds.items[ds.id_column])
     slices = _slices(items, va.ids, va.y, proba.argmax(1), contract.tabular.categorical)
-    return Trained(version.id, val=val, slices=slices, model=model, test=(te.blocks, te.y))
+    return Trained(
+        version.id,
+        val=val,
+        slices=slices,
+        model=model,
+        test=(te.blocks, te.y),
+        val_ids=va.ids,
+        val_y=va.y,
+        val_proba=proba,
+    )

@@ -21,8 +21,18 @@ from typing import Any, TypedDict
 
 from langgraph.graph import END, StateGraph
 
+from shagent.agent.incident import incident_markdown
 from shagent.agent.memory import Memory, Verdict, judge
-from shagent.agent.policy import Observation, RulePolicy, action_key, open_targets, remaining
+from shagent.agent.policy import (
+    UNKNOWN,
+    Observation,
+    RulePolicy,
+    action_key,
+    explained,
+    known_columns,
+    open_targets,
+    remaining,
+)
 from shagent.agent.schemas import (
     Budget,
     Decision,
@@ -31,12 +41,16 @@ from shagent.agent.schemas import (
     FindingSummary,
     StepRecord,
 )
+from shagent.agent.skills import Skill, SkillLibrary, signature
 from shagent.agent.trace import Tracer
 from shagent.agent.training import Trained, train_eval
 from shagent.data.contract import Contract
 from shagent.diagnostics import Context, Finding, run_all
 from shagent.diagnostics.checks import schema_check
 from shagent.faults.base import Dataset
+from shagent.generic.reference import Reference
+from shagent.generic.signals import error_slices, profile_shift
+from shagent.generic.view import build_view
 from shagent.repairs import ACTIONS, RepairInput, Version, apply
 
 STAGNATION_WINDOW = 3
@@ -47,6 +61,7 @@ class State(TypedDict, total=False):
     version: Version
     emb: dict | None
     ctx: Context | None
+    view: Any | None  # fault-agnostic per-row view (only with a reference)
     findings: dict[str, Finding]
     trained: Trained
     initial: Trained
@@ -69,6 +84,8 @@ class Agent:
     seed: int = 42
     tracer: Tracer = field(default_factory=lambda: Tracer(None, echo=False))
     memory: Memory = field(default_factory=Memory)
+    reference: Reference | None = None  # healthy profile -> fault-agnostic signals
+    skills: SkillLibrary | None = None
 
     # nodes ---------------------------------------------------------------------------
     def contract_check(self, s: State) -> State:
@@ -85,6 +102,7 @@ class Agent:
             "contract_broken": f.fired,
             "ctx": None,
             "emb": None,
+            "view": None,
         }
 
     def diagnose(self, s: State) -> State:
@@ -92,6 +110,10 @@ class Agent:
         emb = self.embed(v.ds)
         ctx = Context(v.ds, v.contract, self.classes, emb, seed=self.seed)
         findings = {f.diagnostic: f for f in run_all(ctx)}
+        view = None
+        if self.reference is not None:
+            view = build_view(v.ds, v.contract, set(self.reference.vocab))
+            findings["profile_shift"] = profile_shift(view, self.reference, emb, self.seed)
         fired = [n for n, f in findings.items() if f.fired]
         self.tracer.log(
             "diagnose",
@@ -99,7 +121,7 @@ class Agent:
             f"fired={fired}",
             findings={n: f.summary for n, f in findings.items()},
         )
-        return {"findings": findings, "ctx": ctx, "emb": emb}
+        return {"findings": findings, "ctx": ctx, "emb": emb, "view": view}
 
     def train_eval(self, s: State) -> State:
         v = s["version"]
@@ -112,7 +134,26 @@ class Agent:
         out: State = {"trained": trained, "emb": emb}
         if "initial" not in s:
             out["initial"] = trained
-        out["report"] = self._report(s["step"], v, s["findings"], trained)
+        findings = s["findings"]
+        view = s.get("view")
+        if self.reference is not None and view is not None and not trained.crashed:
+            sug = s["ctx"]._cache.get("label_suggestions") if s.get("ctx") else None
+            f = error_slices(
+                view,
+                self.reference,
+                emb,
+                self.classes,
+                trained.val_ids,
+                trained.val_y,
+                trained.val_proba,
+                None if sug is None else sug["id"],
+            )
+            findings = {**findings, "error_slices": f}
+            self.tracer.log(
+                "error_slices", s["step"], f.summary if f.fired else "", evidence=f.evidence
+            )
+            out["findings"] = findings
+        out["report"] = self._report(s["step"], v, findings, trained)
         return out
 
     def record(self, s: State) -> State:
@@ -142,6 +183,25 @@ class Agent:
             bool(after is None or after.fired),
         )
         delta = self.memory.update(pending["action"], target, verdict, pending["key"])
+        fixed = (
+            verdict.success and verdict.resolved and ACTIONS[pending["action"]].kind == "resolve"
+        )
+        if fixed and before is not None and target not in UNKNOWN:
+            self.memory.explained |= known_columns(target, before)  # the fix changed these
+        if verdict.success and pending.get("skill") and self.skills is not None:
+            fields = {
+                k: v for k, v in pending["skill"].items() if k in Skill.model_fields and k != "id"
+            }
+            sk = self.skills.add(
+                Skill(
+                    **fields,
+                    signature=pending["signature"],
+                    result={"val_f1_change": verdict.improvement, "resolved": verdict.resolved},
+                )
+            )
+            self.tracer.log("record", step, f"saved skill {sk.id}: {sk.description}")
+        if verdict.success and pending.get("skill_id") and self.skills is not None:
+            self.skills.used(pending["skill_id"])
         rec = StepRecord(
             step=step,
             version=s["version"].id,
@@ -167,7 +227,7 @@ class Agent:
         )
         out: State = {"history": history, "pending": None}
         if not verdict.success:  # restore the version the repair was applied to
-            out |= {k: prev[k] for k in ("version", "trained", "findings", "ctx", "emb")}
+            out |= {k: prev[k] for k in ("version", "trained", "findings", "ctx", "emb", "view")}
             out["report"] = self._report(step, prev["version"], prev["findings"], prev["trained"])
         return out
 
@@ -187,7 +247,7 @@ class Agent:
             targets = open_targets(obs)
             if not targets and not crashed:
                 reason = "HEALTHY"
-            elif not crashed and not any(remaining(t, self.memory) for t in targets):
+            elif not crashed and not any(remaining(t, obs) for t in targets):
                 reason = "NOTHING_LEFT"  # open findings, but every known repair was tried
                 if self.policy.name not in ("rules",):
                     reason = None  # an LLM / random policy may still try other actions
@@ -206,6 +266,14 @@ class Agent:
         out: State = {"decision": d}
         if d.action == "STOP":
             out["stop_reason"] = "POLICY_STOP" + (f" ({d.note})" if d.note else "")
+        elif d.action == "ESCALATE":
+            out["stop_reason"] = "ESCALATED"
+            self.memory.update(
+                "ESCALATE",
+                d.target,
+                Verdict(True, None, False, False, ""),
+                action_key(d.action, d.params),
+            )
         return out
 
     def repair(self, s: State) -> State:
@@ -215,6 +283,8 @@ class Agent:
             s.get("ctx") or Context(v.ds, v.contract, self.classes),
             s["findings"],
             train_fn=self._val_f1,
+            view=s.get("view"),
+            skills=self.skills,
         )
         try:
             new, result = apply(d.action, inp, d.params)
@@ -244,7 +314,8 @@ class Agent:
         self.tracer.log(
             "repair", step, "; ".join(result.changes), result=result, version=new.id, parent=v.id
         )
-        prev = {k: s.get(k) for k in ("version", "trained", "findings", "ctx", "emb")}
+        prev = {k: s.get(k) for k in ("version", "trained", "findings", "ctx", "emb", "view")}
+        target_finding = s["findings"].get(d.target) if d.target else None
         return {
             "version": new,
             "prev": prev,
@@ -254,6 +325,9 @@ class Agent:
                 "target": d.target,
                 "key": key,
                 "changes": result.changes,
+                "skill": result.skill,
+                "skill_id": d.params.get("skill_id"),
+                "signature": signature(target_finding) if target_finding else [],
             },
         }
 
@@ -291,6 +365,16 @@ class Agent:
             },
             "history": [h.model_dump() for h in s.get("history", [])],
         }
+        report = s.get("report")
+        open_left = report is not None and any(f.fired and not f.handled for f in report.findings)
+        if result["stop_reason"] == "ESCALATED" or (
+            open_left and result["stop_reason"] != "HEALTHY"
+        ):
+            result["incident"] = True
+            self.tracer.write(
+                "incident.md",
+                incident_markdown(result, report, getattr(self.policy, "investigations", [])),
+            )
         self.tracer.log(
             "final_report",
             s["step"],
@@ -305,7 +389,36 @@ class Agent:
         return train_eval(v, self.embed(v.ds), self.classes, self.seed).val_f1 or 0.0
 
     def _obs(self, s: State) -> Observation:
-        return Observation(s["report"], s.get("history", []), self.memory, self.budget, s["step"])
+        tools, v, trained = None, s["version"], s.get("trained")
+        if s.get("view") is not None and trained is not None and not trained.crashed:
+            from shagent.agent.investigate import Tools
+
+            wrong = trained.val_proba.argmax(1) != trained.val_y
+            tools = Tools(
+                s["view"],
+                v.ds.items,
+                v.ds.id_column,
+                v.contract.modalities["text"].column,
+                trained.val_ids,
+                wrong,
+            )
+        return Observation(
+            s["report"],
+            s.get("history", []),
+            self.memory,
+            self.budget,
+            s["step"],
+            findings=s.get("findings"),
+            skills=self.skills,
+            tools=tools,
+            raw_columns=list(v.ds.items.columns),
+            trace=self.tracer.log,
+        )
+
+    def _handled(self, name: str, f: Finding, findings: dict) -> bool:
+        if name in self.memory.handled:
+            return True
+        return explained(name, f, findings, self.memory)
 
     def _report(self, step, v: Version, findings, trained: Trained) -> DiagnosticReport:
         ev = None
@@ -329,7 +442,8 @@ class Agent:
                 ),
             ).fired,
             findings=[
-                FindingSummary.of(f, handled=n in self.memory.handled) for n, f in findings.items()
+                FindingSummary.of(f, handled=self._handled(n, f, findings))
+                for n, f in findings.items()
             ],
             eval=ev,
             train_rows=len(v.ds.ids_in("train")),
@@ -393,10 +507,19 @@ def run_agent(
     run_dir: Path | None = None,
     seed: int = 42,
     echo: bool = True,
+    reference: Reference | None = None,
+    skills: SkillLibrary | None = None,
 ) -> dict:
     run_id = time.strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:4]
     agent = Agent(
-        classes, embed, policy or RulePolicy(), budget or Budget(), seed, Tracer(run_dir, echo=echo)
+        classes,
+        embed,
+        policy or RulePolicy(),
+        budget or Budget(),
+        seed,
+        Tracer(run_dir, echo=echo),
+        reference=reference,
+        skills=skills,
     )
     result = agent.run(ds, contract) | {"run_id": run_id}
     agent.tracer.write("report.json", _json(result))

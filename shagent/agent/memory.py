@@ -80,6 +80,9 @@ class Memory:
     handled: set[str] = field(default_factory=set)  # mitigated (finding may still fire)
     resolved: set[str] = field(default_factory=set)
     gave_up: set[str] = field(default_factory=set)
+    # columns/modalities a known tool has already explained (or a kept repair changed);
+    # generic signals limited to these are side effects, not a new problem
+    explained: set[str] = field(default_factory=set)
 
     @property
     def ineffective(self) -> list[str]:
@@ -111,4 +114,5 @@ class Memory:
             "handled": sorted(self.handled),
             "resolved": sorted(self.resolved),
             "gave_up": sorted(self.gave_up),
+            "explained": sorted(self.explained),
         }

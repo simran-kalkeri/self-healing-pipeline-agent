@@ -8,6 +8,8 @@ python -m shagent.cli baseline    # clean baselines -> results/baseline_clean.{j
 python -m shagent.cli all         # everything above, in order
 python -m shagent.cli bench-detect [--only F1 F2]   # week 2 fault bench
 python -m shagent.cli heal [--only F1 F7] [--policy rules|llm|random]   # week 3 agent
+python -m shagent.cli profile         # reference profile of the clean data (week 4)
+python -m shagent.cli bench-unknown   # fault-agnostic detection bench (week 4)
 """
 
 from __future__ import annotations
@@ -142,6 +144,48 @@ def cmd_heal(args) -> None:
     )
 
 
+def _dataset():
+    from shagent.faults import Dataset
+
+    contract, items, classes, splits = _items_and_splits()
+    return Dataset(items, splits, config.PROCESSED_DIR, contract.id_column), contract, classes
+
+
+def cmd_profile(args) -> None:
+    from shagent.unknown_bench import build
+
+    ds, contract, classes = _dataset()
+    build(
+        ds,
+        contract,
+        classes,
+        lambda d: _embeddings(d.items, args.batch_size, d.base_dir),
+        seed=args.seeds[0],
+    )
+
+
+def cmd_bench_unknown(args) -> None:
+    from shagent.generic.reference import Reference
+    from shagent.unknown_bench import REFERENCE_DIR, run_unknown_bench, save
+
+    ds, contract, classes = _dataset()
+    if not (REFERENCE_DIR / "reference.json").is_file():
+        raise SystemExit("no reference profile: run `python -m shagent.cli profile` first")
+    ref = Reference.load(REFERENCE_DIR)
+    save(
+        run_unknown_bench(
+            ds,
+            contract,
+            classes,
+            lambda d: _embeddings(d.items, args.batch_size, d.base_dir),
+            ref,
+            seed=args.seeds[0],
+            agent=not args.no_train,
+            only=args.only,
+        )
+    )
+
+
 def cmd_all(args) -> None:
     for step in (cmd_download, cmd_prepare, cmd_split, cmd_embed, cmd_baseline):
         step(args)
@@ -159,6 +203,8 @@ def main(argv: list[str] | None = None) -> None:
         ("all", cmd_all),
         ("bench-detect", cmd_bench_detect),
         ("heal", cmd_heal),
+        ("profile", cmd_profile),
+        ("bench-unknown", cmd_bench_unknown),
     ]:
         p = sub.add_parser(name)
         p.set_defaults(func=fn)

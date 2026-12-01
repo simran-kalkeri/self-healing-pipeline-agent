@@ -1,0 +1,345 @@
+{
+  "seed": 42,
+  "scenarios": [
+    {
+      "scenario": "clean",
+      "fault": null,
+      "known_fired": [],
+      "shift": false,
+      "shift_columns": [],
+      "shift_summary": "matches the reference",
+      "slices": false,
+      "slice_columns": [],
+      "slices_summary": "model behaves like the reference",
+      "generic_fired": false,
+      "located": null,
+      "seconds": 371.9
+    },
+    {
+      "scenario": "D1 dark photos (usage=Sports)",
+      "fault": "D1",
+      "known_fired": [],
+      "shift": true,
+      "shift_columns": [
+        "image"
+      ],
+      "shift_summary": "train image_sharpness: distribution (KS) [6.467545509338379, 7.7166266441345215, 8.467256546020508] -> [6.004, 7.631, 8.449]; train image_b: values outside the reference range [148.244, 250.596] -> 0.117; train image_g: values outside the reference range [155.731, 250.648] -> 0.117; train image_brightness: values outside the reference range [158.343, 250.392] -> 0.117",
+      "slices": false,
+      "slice_columns": [],
+      "slices_summary": "model behaves like the reference",
+      "generic_fired": true,
+      "located": true,
+      "agent": {
+        "stop": "ESCALATED",
+        "kept": [],
+        "test_before": 0.9503751567479964,
+        "test_after": 0.9503751567479964,
+        "incident": true
+      },
+      "seconds": 1141.8
+    },
+    {
+      "scenario": "D2 stale default year 40%",
+      "fault": "D2",
+      "known_fired": [
+        "drift"
+      ],
+      "shift": true,
+      "shift_columns": [
+        "year"
+      ],
+      "shift_summary": "train year: distribution (KS) [2011.0, 2012.0, 2016.0] -> [2011.0, 2011.0, 2016.0]",
+      "slices": false,
+      "slice_columns": [],
+      "slices_summary": "model behaves like the reference",
+      "generic_fired": true,
+      "located": true,
+      "agent": {
+        "stop": "ESCALATED",
+        "kept": [],
+        "test_before": 0.9534618490925033,
+        "test_after": 0.9534618490925033,
+        "incident": true
+      },
+      "seconds": 817.8
+    },
+    {
+      "scenario": "D3 truncated titles (gender=Women)",
+      "fault": "D3",
+      "known_fired": [
+        "drift"
+      ],
+      "shift": true,
+      "shift_columns": [
+        "text"
+      ],
+      "shift_summary": "train text_words: distribution (KS) [3.0, 5.0, 7.0] -> [2.0, 4.0, 7.0]; train text_embedding: embeddings vs reference (AUC) 0.5 -> 0.746; train text_chars: values outside the reference range [13.0, 50.8] -> 0.26; train text_upper: values outside the reference range [0.143, 0.5] -> 0.0514",
+      "slices": true,
+      "slice_columns": [
+        "label"
+      ],
+      "slices_summary": "val errors in [label=Flats] 35% -> 65%; F1 dropped for Flats",
+      "generic_fired": true,
+      "located": true,
+      "agent": {
+        "stop": "ESCALATED",
+        "kept": [],
+        "test_before": 0.9397385142385625,
+        "test_after": 0.9397385142385625,
+        "incident": true
+      },
+      "seconds": 1189.5
+    },
+    {
+      "scenario": "D4 season re-coded 60%",
+      "fault": "D4",
+      "known_fired": [
+        "drift"
+      ],
+      "shift": true,
+      "shift_columns": [
+        "season"
+      ],
+      "shift_summary": "train season: new values 0 -> 0.6",
+      "slices": true,
+      "slice_columns": [
+        "label"
+      ],
+      "slices_summary": "val errors in [label=Tops] 10% -> 16%",
+      "generic_fired": true,
+      "located": true,
+      "agent": {
+        "stop": "ESCALATED",
+        "kept": [
+          "IMPORTANCE_REWEIGHT"
+        ],
+        "test_before": 0.9535631029667128,
+        "test_after": 0.9504708413988638,
+        "incident": true
+      },
+      "seconds": 1166.4
+    },
+    {
+      "scenario": "D5 label noise in season=Winter",
+      "fault": "D5",
+      "known_fired": [],
+      "shift": false,
+      "shift_columns": [],
+      "shift_summary": "matches the reference",
+      "slices": true,
+      "slice_columns": [
+        "baseColour",
+        "label",
+        "season",
+        "year"
+      ],
+      "slices_summary": "train label suspects in [season=Winter] 2% -> 30%; train label suspects in [year bin 4/4] 0% -> 20%; train label suspects in [label=Clutches] 0% -> 33%; F1 dropped for Flats; calibration error 0.006 -> 0.090",
+      "generic_fired": true,
+      "located": true,
+      "agent": {
+        "stop": "ESCALATED",
+        "kept": [],
+        "test_before": 0.9474440077174944,
+        "test_after": 0.9474440077174944,
+        "incident": true
+      },
+      "seconds": 551.8
+    },
+    {
+      "scenario": "F1 label noise 20%",
+      "fault": "F1",
+      "known_fired": [
+        "label_issues"
+      ],
+      "shift": false,
+      "shift_columns": [],
+      "shift_summary": "matches the reference",
+      "slices": true,
+      "slice_columns": [
+        "label"
+      ],
+      "slices_summary": "val errors in [label=Perfume and Body Mist] 0% -> 14%; val errors in [label=Tops] 10% -> 20%; train label suspects in [label=Belts] 0% -> 44%; F1 dropped for Deodorant, Flats, Sandals, Perfume and Body Mist; calibration error 0.006 -> 0.216",
+      "generic_fired": true,
+      "located": true,
+      "seconds": 358.6
+    },
+    {
+      "scenario": "F2 corrupt images 25%",
+      "fault": "F2",
+      "known_fired": [
+        "image_quality",
+        "drift"
+      ],
+      "shift": true,
+      "shift_columns": [
+        "image"
+      ],
+      "shift_summary": "train image_sharpness: values outside the reference range [5.428, 8.818] -> 0.204; train image_embedding: embeddings vs reference (AUC) 0.5 -> 0.616; train image_blockiness: values outside the reference range [0.412, 1.989] -> 0.127; train image_saturation: distribution (KS) [0.005250788759440184, 0.06850104033946991, 0.22689539194107056] -> [0.0, 0.063, 0.228]",
+      "slices": false,
+      "slice_columns": [],
+      "slices_summary": "model behaves like the reference",
+      "generic_fired": true,
+      "located": true,
+      "seconds": 453.3
+    },
+    {
+      "scenario": "F3 missing text 40%",
+      "fault": "F3",
+      "known_fired": [
+        "missing_modality"
+      ],
+      "shift": true,
+      "shift_columns": [
+        "text"
+      ],
+      "shift_summary": "train text_nonascii: null rate 0 -> 0.4; train text_digits: null rate 0 -> 0.4; train text_upper: null rate 0 -> 0.4; train text_oov: null rate 0 -> 0.4",
+      "slices": true,
+      "slice_columns": [
+        "label"
+      ],
+      "slices_summary": "val errors in [label=Heels] 11% -> 22%; val errors in [label=Tops] 10% -> 17%; train label suspects in [label=Heels] 10% -> 15%",
+      "generic_fired": true,
+      "located": true,
+      "seconds": 353.2
+    },
+    {
+      "scenario": "F4 3 classes at 5%",
+      "fault": "F4",
+      "known_fired": [
+        "class_balance"
+      ],
+      "shift": true,
+      "shift_columns": [
+        "label"
+      ],
+      "shift_summary": "train label: value shares (PSI) None -> {}",
+      "slices": true,
+      "slice_columns": [
+        "baseColour",
+        "embedding cluster 2",
+        "label"
+      ],
+      "slices_summary": "val errors in [label=Heels] 11% -> 42%; val errors in [embedding cluster 2] 14% -> 24%; val errors in [baseColour=Gold] 3% -> 15%; F1 dropped for Heels, Flats",
+      "generic_fired": true,
+      "located": true,
+      "seconds": 244.9
+    },
+    {
+      "scenario": "F5 val->train leak 10%",
+      "fault": "F5",
+      "known_fired": [
+        "leakage"
+      ],
+      "shift": false,
+      "shift_columns": [],
+      "shift_summary": "matches the reference",
+      "slices": false,
+      "slice_columns": [],
+      "slices_summary": "model behaves like the reference",
+      "generic_fired": false,
+      "located": false,
+      "seconds": 268.2
+    },
+    {
+      "scenario": "F6 drop 90% of women",
+      "fault": "F6",
+      "known_fired": [
+        "class_balance",
+        "drift"
+      ],
+      "shift": true,
+      "shift_columns": [
+        "gender",
+        "image",
+        "label",
+        "text"
+      ],
+      "shift_summary": "train gender: value shares (PSI) None -> {'Men': 0.818, 'Unisex': 0.069}; train label: value shares (PSI) None -> {}; train text_embedding: embeddings vs reference (AUC) 0.5 -> 0.672; train image_embedding: embeddings vs reference (AUC) 0.5 -> 0.659",
+      "slices": true,
+      "slice_columns": [
+        "label"
+      ],
+      "slices_summary": "val errors in [label=Flats] 35% -> 56%; train label suspects in [label=Dresses] 2% -> 13%; F1 dropped for Flats, Clutches",
+      "generic_fired": true,
+      "located": true,
+      "seconds": 219.5
+    },
+    {
+      "scenario": "F6 colour cast 30%",
+      "fault": "F6",
+      "known_fired": [
+        "drift"
+      ],
+      "shift": true,
+      "shift_columns": [
+        "image"
+      ],
+      "shift_summary": "train image_saturation: values outside the reference range [0.0, 0.299] -> 0.306; train image_b: values outside the reference range [148.244, 250.596] -> 0.243; train image_embedding: embeddings vs reference (AUC) 0.5 -> 0.644; train image_brightness: distribution (KS) [176.3150634765625, 215.04132080078125, 244.93528747558594] -> [168.695, 208.009, 243.197]",
+      "slices": false,
+      "slice_columns": [],
+      "slices_summary": "model behaves like the reference",
+      "generic_fired": true,
+      "located": true,
+      "seconds": 421.8
+    },
+    {
+      "scenario": "F7 year as text",
+      "fault": "F7",
+      "known_fired": [
+        "schema_check"
+      ],
+      "shift": true,
+      "shift_columns": [
+        "year"
+      ],
+      "shift_summary": "train year: null rate 0 -> 0.0516; val year: null rate 0 -> 0.0446",
+      "slices": false,
+      "slice_columns": [],
+      "slices_summary": "model behaves like the reference",
+      "generic_fired": true,
+      "located": true,
+      "seconds": 253.4
+    },
+    {
+      "scenario": "F8 leaked usage codes",
+      "fault": "F8",
+      "known_fired": [
+        "drift",
+        "shortcut"
+      ],
+      "shift": true,
+      "shift_columns": [
+        "usage"
+      ],
+      "shift_summary": "train usage: new values 0 -> 0.9",
+      "slices": true,
+      "slice_columns": [
+        "label"
+      ],
+      "slices_summary": "val errors in [label=Sandals] 5% -> 18%; val errors in [label=Clutches] 19% -> 42%; F1 dropped for Clutches, Flats, Sandals, Flip Flops",
+      "generic_fired": true,
+      "located": true,
+      "seconds": 5310.7
+    },
+    {
+      "scenario": "F8 watermark 6 classes",
+      "fault": "F8",
+      "known_fired": [
+        "shortcut"
+      ],
+      "shift": true,
+      "shift_columns": [
+        "image"
+      ],
+      "shift_summary": "train image_corner: values outside the reference range [0.0, 42.386] -> 0.152",
+      "slices": true,
+      "slice_columns": [
+        "label"
+      ],
+      "slices_summary": "val errors in [label=Sandals] 5% -> 16%; val errors in [label=Clutches] 19% -> 42%; F1 dropped for Clutches, Sandals",
+      "generic_fired": true,
+      "located": true,
+      "seconds": 467.0
+    }
+  ]
+}

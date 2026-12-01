@@ -31,7 +31,11 @@ PRIORITY = [
     "label_issues",
     "drift",
     "class_balance",
+    # fault-agnostic signals last: only once no known tool explains what is going on
+    "profile_shift",
+    "error_slices",
 ]
+UNKNOWN = ("profile_shift", "error_slices")
 
 PLAYBOOK: dict[str, list[tuple[str, dict]]] = {
     "schema_check": [("REPAIR_SCHEMA", {})],
@@ -59,21 +63,99 @@ class Observation:
     memory: Memory
     budget: Budget
     step: int
+    findings: dict | None = None  # full Finding objects (rows, evidence)
+    skills: object | None = None  # SkillLibrary
+    tools: object | None = None  # investigate.Tools over the current view
+    raw_columns: list[str] = field(default_factory=list)
+    trace: object | None = None
 
 
-def remaining(target: str, memory: Memory) -> list[tuple[str, dict]]:
+def playbook(target: str, obs: Observation) -> list[tuple[str, dict]]:
+    """Known findings have a fixed playbook. Unknown signals: reuse a saved skill whose
+    signature matches, otherwise escalate to a human (the rules cannot write code)."""
+    if target in UNKNOWN:
+        from shagent.agent.skills import signature
+
+        opts = []
+        f = (obs.findings or {}).get(target)
+        if obs.skills is not None and f is not None:
+            opts = [
+                ("GENERATED_REPAIR", {"skill_id": sk.id, "target": target})
+                for sk in obs.skills.match(signature(f))
+            ]
+        return [*opts, ("ESCALATE", {})]
+    return PLAYBOOK.get(target, [])
+
+
+def remaining(target: str, obs: Observation) -> list[tuple[str, dict]]:
+    memory = obs.memory
     tried = set(memory.tried.get(target, []))
     return [
         (a, p)
-        for a, p in PLAYBOOK.get(target, [])
+        for a, p in playbook(target, obs)
         if action_key(a, p) not in tried and a not in memory.ineffective
     ]
 
 
+# changes in distribution *shape* that a mitigation (reweighting, class weights) accounts
+# for; structural changes (new values, nulls, out-of-range values) are not explained by it
+SHAPE_METRICS = ("value shares (PSI)", "distribution (KS)", "embeddings vs reference (AUC)")
+
+
+def known_columns(name: str, f) -> set[str]:
+    return {"label"} if name in ("label_issues", "class_balance") else set(f.columns)
+
+
+def _known_live(name: str, memory: Memory) -> bool:
+    tried = set(memory.tried.get(name, []))
+    return any(
+        action_key(a, p) not in tried and a not in memory.ineffective
+        for a, p in PLAYBOOK.get(name, [])
+    )
+
+
+def explained(name: str, f, findings: dict, memory: Memory) -> bool:
+    """Is a fired generic signal a side effect of a fault a known tool deals with?
+
+    A known finding explains its columns completely while it still has repairs to try,
+    or once a repair fixed it (memory.explained). A mitigated finding (handled) only
+    explains shape changes on its columns."""
+    if name not in UNKNOWN or not f.fired:
+        return False
+    full, shape = set(memory.explained), set()
+    for n, k in findings.items():
+        if n in UNKNOWN or not k.fired:
+            continue
+        if n in memory.handled:
+            shape |= known_columns(n, k)
+        elif n not in memory.gave_up and _known_live(n, memory):
+            full |= known_columns(n, k)
+    if name == "profile_shift":
+        sigs = f.evidence.get("signals", [])
+        return bool(sigs) and all(
+            sig["base"] in full or (sig["base"] in shape and sig["metric"] in SHAPE_METRICS)
+            for sig in sigs
+        )
+    known = full | shape
+    return bool(known) and (not f.columns or set(f.columns) <= known)
+
+
 def open_targets(obs: Observation) -> list[str]:
     m = obs.memory
-    fired = {f.diagnostic for f in obs.report.open_findings()}
-    return [d for d in PRIORITY if d in fired and d not in m.handled and d not in m.gave_up]
+    fired = {f.diagnostic for f in obs.report.findings if f.fired}
+    out = []
+    for d in PRIORITY:
+        if d not in fired or d in m.handled or d in m.gave_up:
+            continue
+        if (
+            d in UNKNOWN
+            and obs.findings
+            and d in obs.findings
+            and explained(d, obs.findings[d], obs.findings, m)
+        ):
+            continue
+        out.append(d)
+    return out
 
 
 class RulePolicy:
@@ -82,7 +164,7 @@ class RulePolicy:
     def decide(self, obs: Observation) -> Decision:
         by_name = {f.diagnostic: f for f in obs.report.findings}
         for target in open_targets(obs):
-            options = remaining(target, obs.memory)
+            options = remaining(target, obs)
             if not options:
                 obs.memory.gave_up.add(target)
                 continue
@@ -119,7 +201,11 @@ class RandomPolicy:
         self.rng = np.random.default_rng(seed)
 
     def decide(self, obs: Observation) -> Decision:
-        options = [a for a in ACTIONS if a != "STOP" and a not in obs.memory.ineffective]
+        options = [
+            a
+            for a in ACTIONS
+            if a not in ("STOP", "ESCALATE", "GENERATED_REPAIR") and a not in obs.memory.ineffective
+        ]
         action = str(self.rng.choice(options))
         targets = ACTIONS[action].targets
         return Decision(
@@ -192,6 +278,7 @@ class LLMPolicy:
     use_memory: bool = True  # False = the "agent without memory" ablation
     name: str = "llm"
     last_prompt: str = ""
+    investigations: list = field(default_factory=list)
 
     def prompt(self, obs: Observation) -> tuple[str, str]:
         system = SYSTEM_PROMPT.format(actions=_actions_text())
@@ -224,7 +311,7 @@ class LLMPolicy:
         if (
             "schema_check" in open_
             and d.action != "REPAIR_SCHEMA"
-            and remaining("schema_check", obs.memory)
+            and remaining("schema_check", obs)
         ):
             return Decision(
                 diagnosis="contract violations must be fixed first",
@@ -235,11 +322,55 @@ class LLMPolicy:
                 confidence=1.0,
                 note=f"overrode LLM choice {d.action}",
             )
-        if d.action == "STOP" and open_ and any(remaining(t, obs.memory) for t in open_):
+        if d.action == "STOP" and open_ and any(remaining(t, obs) for t in open_):
             d.note = "LLM stopped with open findings"
         return d
 
+    def _unknown(self, obs: Observation, target: str) -> Decision:
+        """No known tool explains the problem: reuse a skill, else investigate."""
+        from shagent.agent.investigate import investigate
+
+        skills = [o for o in remaining(target, obs) if o[0] == "GENERATED_REPAIR"]
+        if skills:
+            action, params = skills[0]
+            return Decision(
+                diagnosis=f"{target}: signals match a saved skill",
+                evidence=[f"{target}.evidence"],
+                action=action,
+                params=params,
+                target=target,
+                source="skill",
+                confidence=0.7,
+            )
+        if obs.tools is None or obs.budget.exceeded(obs.step):
+            d = self.fallback.decide(obs)
+            d.source, d.note = "fallback", "cannot investigate (no view or budget)"
+            return d
+        try:
+            d, record = investigate(
+                self.client,
+                obs.budget,
+                obs.step,
+                obs.findings or {},
+                obs.tools,
+                list(ACTIONS),
+                obs.raw_columns,
+                obs.trace,
+            )
+        except Exception as exc:  # outage during the investigation
+            d, record = None, {"error": f"{type(exc).__name__}"}
+        self.investigations.append(record)
+        error = "investigation failed" if d is None else self._validate(d, obs)
+        if error is None:
+            return self._guardrail(d, obs)
+        d = self.fallback.decide(obs)
+        d.source, d.note = "fallback", error
+        return d
+
     def decide(self, obs: Observation) -> Decision:
+        open_ = open_targets(obs)
+        if open_ and all(t in UNKNOWN for t in open_):
+            return self._unknown(obs, open_[0])
         system, user = self.prompt(obs)
         self.last_prompt = user
         error = None

@@ -12,7 +12,22 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 
-STAT_COLUMNS = ["std", "log_lap_var", "flat_noise", "blockiness", "corner_dev", "corner_std"]
+STAT_COLUMNS = [
+    "std",
+    "log_lap_var",
+    "flat_noise",
+    "blockiness",
+    "corner_dev",
+    "corner_std",
+    # generic appearance stats for the reference profile (week 4)
+    "brightness",
+    "r",
+    "g",
+    "b",
+    "saturation",
+    "width",
+    "height",
+]
 CORNER = 10
 
 
@@ -55,6 +70,13 @@ def image_stats(path: str | Path | None) -> dict[str, float]:
         "blockiness": _blockiness(gray),
         "corner_dev": float(np.abs(corner.mean(0) - np.median(ring, axis=0)).max()),
         "corner_std": float(corner.std(0).mean()),
+        "brightness": float(gray.mean()),
+        "r": float(rgb[..., 0].mean()),
+        "g": float(rgb[..., 1].mean()),
+        "b": float(rgb[..., 2].mean()),
+        "saturation": float(((rgb.max(2) - rgb.min(2)) / (rgb.max(2) + 1)).mean()),
+        "width": float(rgb.shape[1]),
+        "height": float(rgb.shape[0]),
     }
 
 

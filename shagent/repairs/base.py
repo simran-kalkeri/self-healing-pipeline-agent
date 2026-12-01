@@ -83,6 +83,7 @@ class RepairResult(BaseModel):
     rows_changed: int = 0
     rows_dropped: int = 0
     skipped: str | None = None  # why nothing was done
+    skill: dict | None = None  # a generated repair, saved as a skill if it works
 
     model_config = {"arbitrary_types_allowed": True}
 

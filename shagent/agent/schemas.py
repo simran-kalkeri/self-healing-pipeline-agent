@@ -83,7 +83,7 @@ class Decision(BaseModel):
     params: dict = Field(default_factory=dict)
     target: str | None = None  # the diagnostic this action addresses
     confidence: float = Field(0.5, ge=0.0, le=1.0)
-    source: Literal["rules", "llm", "fallback", "random", "guardrail"] = "rules"
+    source: Literal["rules", "llm", "fallback", "random", "guardrail", "skill"] = "rules"
     note: str = ""
 
     @field_validator("action")

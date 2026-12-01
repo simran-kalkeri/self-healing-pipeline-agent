@@ -11,8 +11,9 @@ See [BUILD_PLAN.md](BUILD_PLAN.md) for the full design. The previous tabular-onl
 | 1 | Data, contract, locked splits, embedding cache, fusion MLP + LightGBM, clean baseline | ✅ done |
 | 2 | Fault bench (F1–F8) + diagnostics, measured on the real data | ✅ done |
 | 3 | Agent core (LangGraph loop, repairs, rollback, budget, traces) | ✅ done |
-| 4 | Unseen faults (profile diff, error slices, generated repairs) | next |
-| 5–8 | Full benchmark + baselines, uploads, production service | planned |
+| 4 | Unseen faults (profile diff, error slices, generated repairs, skills, escalation) | ✅ done |
+| 5 | Full benchmark: held-out faults U1–U8, rules vs LLM vs random, ablations | next |
+| 6–8 | Uploads, production service | planned |
 
 ## Week 1: foundation
 
@@ -126,6 +127,43 @@ What this shows:
 - **Weak spots, stated plainly:** label noise is found well (80% recall) but only 12% of the loss comes back, because some relabels are wrong; the women-subgroup drop and the all-null column lose signal that reweighting cannot recreate. These are where an LLM choosing params (or a stricter drop), and Week 4's error-slice analysis, have to do better.
 - The LLM policy is implemented and tested with a scripted model; its real-data run, against these rule-based numbers and a random baseline, is part of the Week 5 benchmark.
 
+## Week 4: faults the agent has no tool for
+
+The eight diagnostics only find the faults they were written for. Week 4 adds a layer that knows nothing about specific faults: it compares the data and the model against a **reference profile** of the clean pipeline, and when something changed that no known tool explains, the agent investigates, writes a repair in a sandbox, or escalates to a human.
+
+- **Per-row view** ([`shagent/generic/view.py`](shagent/generic/view.py)): every row is turned into fault-agnostic features. These are the tabular columns; text length, digit, upper-case, non-ASCII and out-of-vocabulary rates; and image brightness, colour, saturation, sharpness, blockiness, corner and size statistics.
+- **Reference profile** (`python -m shagent.cli profile`, [`shagent/generic/reference.py`](shagent/generic/reference.py)): category shares, numeric quantiles, embedding samples and clusters from the clean data, plus the clean model's per-slice val error rate, label-suspect rate, per-class F1 and calibration.
+- **Two generic signals** ([`shagent/generic/signals.py`](shagent/generic/signals.py)):
+  - `profile_shift` runs before training. Per split and column it checks PSI, new category values, null rate, values outside the reference range, a KS test, and a domain classifier on the embeddings. It names the columns and the rows that changed.
+  - `error_slices` runs after training. It looks for slices where val error or the train label-suspect rate grew **beyond the overall change**, for classes whose F1 dropped, and for worse calibration. Slices are categories, numeric bins and embedding clusters.
+- **Explained or not:** a generic signal on a column that a known finding covers is treated as a side effect of that fault. This only holds while the known finding still has repairs to try, or after one of them fixed it. A mitigation such as reweighting explains only *shape* changes (PSI, KS, AUC), not new values, nulls or out-of-range values. Anything left over is an unknown fault.
+- **Investigation** ([`shagent/agent/investigate.py`](shagent/agent/investigate.py)): the LLM proposes 1–3 hypotheses, each with a test. The tests are read-only tools: `compare`, `error_rate`, `value_counts`, `crosstab` and `sample_rows`, with values scrubbed of PII. The tests run. In a second round the LLM reads the results and returns a verdict per hypothesis, a diagnosis and an action: `GENERATED_REPAIR` or `ESCALATE`.
+- **Generated repairs in a sandbox** ([`shagent/repairs/sandbox.py`](shagent/repairs/sandbox.py), [`generated.py`](shagent/repairs/generated.py)):
+  - The code is checked against an AST allow-list. Only pandas, numpy, re, math, datetime and PIL can be imported. There is no `open`, `eval`, `exec`, `getattr`, dunder access, file I/O or system calls.
+  - It runs in a separate `python -I` process with restricted builtins and a time limit.
+  - The output must keep the same rows, ids and columns, and numeric columns must stay numeric. At most 80% of the rows in scope may change, and at least half of the changed rows must be ones the signal flagged.
+  - Then it is judged like any other repair, with rollback.
+- **Skill library** ([`shagent/agent/skills.py`](shagent/agent/skills.py)): a kept generated repair is saved with the signature of the signal it fixed, for example `shift|usage|new values`. The next time a similar signature fires (Jaccard ≥ 0.5), the rule policy reuses the skill **without an LLM**.
+- **Escalation** ([`shagent/agent/incident.py`](shagent/agent/incident.py)): when nothing applies, the agent stops with `ESCALATED` and writes `incident.md`. It lists what changed, where, the evidence, the hypotheses tested, and what was tried.
+
+**Unknown-fault bench** (`python -m shagent.cli bench-unknown`, seed 42) → [`results/unknown_bench.md`](results/unknown_bench.md). The dev faults D1–D5 ([`shagent/faults/dev_unknown.py`](shagent/faults/dev_unknown.py)) are not among the F1–F8 families. The held-out faults U1–U8 are kept for Week 5, and no threshold was tuned on them.
+
+| Scenario | Known tools | Generic signal names | Rule agent (no LLM) |
+|---|---|---|---|
+| clean | none | nothing (silent) | — |
+| D1 dark photos in usage=Sports | none | image brightness / colour | escalates, nothing changed |
+| D2 stale default year (40%) | drift | year | escalates, nothing changed |
+| D3 truncated titles, gender=Women | drift | text length, text embedding; Flats errors | escalates, nothing changed |
+| D4 season re-coded (60%) | drift | season: 60% new values | reweights (drift), then escalates on the new values |
+| D5 label noise in season=Winter | none | label suspects in season=Winter 2% → 30% | escalates, nothing changed |
+
+What this shows:
+
+- **No false alarm on clean data, and every dev fault is noticed and located.** This includes D1 and D5, which no known tool fires on. The generic layer also notices and locates 14 of the 15 known-fault variants. The exception is F5 (val→train leak), which copies real rows and so changes no distribution. That is exactly why the dedicated leakage tool exists.
+- **Without an LLM, the right outcome is to escalate, and the agent does.** It writes an incident report and makes no harmful change. On D4 the drift tool also fires, so the rules first try reweighting (test F1 0.954 → 0.951, within seed noise). Reweighting cannot explain new category values, so the agent still escalates.
+- **Not yet measured on real data:** the LLM investigation and generated repairs. They are tested end to end with a scripted model: on D4 the LLM tests its hypotheses, writes a decoding repair and returns the pipeline to `HEALTHY`, and the rule policy then reuses that skill on a new D4 instance. The real-data run needs `GROQ_API_KEY` and is part of Week 5.
+- **Sandbox limits:** an AST allow-list plus a separate process is a safety net, not isolation. A container with no network access comes with the Week 7 service.
+
 ## Run it
 
 Requires Python 3.11 or 3.12. Everything runs on CPU. The first embedding pass over ~30k images takes a while; after that it's cached.
@@ -140,7 +178,7 @@ python -m shagent.cli all          # download → prepare → split → embed �
 pytest -q                          # tests use a tiny synthetic dataset, no network
 ```
 
-Individual steps: `download`, `prepare`, `split`, `embed`, `baseline`, `bench-detect`, `heal` (options: `--policy rules|llm|random`, `--max-steps 6`, `--only F1 F7`, `--models mlp lgbm`, `--seeds 42 43 44`, `--batch-size 64`).
+Individual steps: `download`, `prepare`, `split`, `embed`, `baseline`, `bench-detect`, `heal`, `profile` (build the reference profile), `bench-unknown` (options: `--policy rules|llm|random`, `--max-steps 6`, `--only F1 F7`, `--models mlp lgbm`, `--seeds 42 43 44`, `--batch-size 64`).
 
 ## Layout
 
@@ -150,12 +188,14 @@ shagent/
 ├── data/                contract, download, prepare, locked splits
 ├── features/            content-addressed cache, CLIP embedder, tabular encoder, feature sets
 ├── models/              fusion MLP, LightGBM, metrics
-├── faults/              F1–F8 injectors with ground truth
+├── faults/              F1–F8 injectors with ground truth, dev faults D1–D5
 ├── diagnostics/         one detection tool per fault family
-├── repairs/             versioned pipeline state + 12 repair actions
-├── agent/               LangGraph loop, policies (rules / LLM / random), memory, traces
+├── generic/             per-row view, reference profile, profile_shift / error_slices
+├── repairs/             versioned pipeline state, 14 repair actions, sandbox, generated repairs
+├── agent/               LangGraph loop, policies, investigation, skills, incidents, traces
 ├── fault_bench.py       inject → embed → diagnose → train → score
 ├── heal_bench.py        inject → agent repairs → score on the locked test split
+├── unknown_bench.py     clean + D1–D5 + F1–F8: do the generic signals notice and locate it?
 ├── baseline.py          clean baselines and report
 └── cli.py
 tests/                   synthetic fixtures, no network

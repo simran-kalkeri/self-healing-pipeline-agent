@@ -39,6 +39,8 @@ class RepairInput:
     ctx: Context  # the diagnosis of this version (holds cached intermediate results)
     findings: dict[str, Finding]
     train_fn: Callable[[Version], float] | None = None  # val macro-F1 of a version
+    view: pd.DataFrame | None = None  # fault-agnostic per-row view (week 4)
+    skills: object | None = None  # SkillLibrary, for reusing generated repairs
 
 
 Kind = Literal["resolve", "mitigate", "model", "stop"]
@@ -467,6 +469,25 @@ ACTIONS: dict[str, ActionSpec] = {
     ),
     "STOP": ActionSpec(stop, NoParams, (), "stop", "stop and write the final report"),
 }
+
+
+# week 4: generated repairs (LLM-written code, run in the sandbox) and escalation
+from shagent.repairs.generated import GeneratedParams, generated_repair  # noqa: E402
+
+ACTIONS["GENERATED_REPAIR"] = ActionSpec(
+    generated_repair,
+    GeneratedParams,
+    ("profile_shift", "error_slices"),
+    "resolve",
+    "run repair code written for this problem (or a saved skill) in the sandbox",
+)
+ACTIONS["ESCALATE"] = ActionSpec(
+    stop,
+    NoParams,
+    (),
+    "stop",
+    "stop and write an incident report for a human",
+)
 
 
 def apply(action: str, inp: RepairInput, params: dict | None = None):

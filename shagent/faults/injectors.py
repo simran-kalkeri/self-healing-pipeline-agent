@@ -328,6 +328,9 @@ FAULTS: dict[str, Injector] = {
 
 
 def inject(code: str, ds: Dataset, contract: Contract, seed: int = 0, **params):
-    if code not in FAULTS:
-        raise KeyError(f"unknown fault {code!r}; known: {sorted(FAULTS)}")
-    return FAULTS[code](ds, contract, np.random.default_rng(seed), **params)
+    from shagent.faults.dev_unknown import DEV_FAULTS  # D1-D5: development-only faults
+
+    registry = FAULTS | DEV_FAULTS
+    if code not in registry:
+        raise KeyError(f"unknown fault {code!r}; known: {sorted(registry)}")
+    return registry[code](ds, contract, np.random.default_rng(seed), **params)

@@ -32,12 +32,12 @@ def test_your_data_tab(tmp_path, monkeypatch):
 
     import httpx
     import uvicorn
+    from test_service import broken, csv
+    from test_uploads import embed
 
     from shagent.service.api import create_app
     from shagent.service.settings import Settings
     from shagent.service.worker import Worker
-    from tests.test_service import broken, csv
-    from tests.test_uploads import embed
 
     s = Settings(storage=tmp_path, database_url="")
     api = create_app(s)

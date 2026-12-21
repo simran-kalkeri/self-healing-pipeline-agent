@@ -7,13 +7,13 @@ import numpy as np
 import pandas as pd
 import pytest
 from PIL import Image
+from world import fake_image_encoder, fake_text_encoder
 
 from shagent.features.embed import embed_items
 from shagent.uploads.build import build
 from shagent.uploads.ingest import Limits, UploadError, extract_images, read_table
 from shagent.uploads.job import Options, Progress, _csv_safe, inspect, run_job
 from shagent.uploads.propose import propose
-from tests.world import fake_image_encoder, fake_text_encoder
 
 
 def embed(ds, cache):

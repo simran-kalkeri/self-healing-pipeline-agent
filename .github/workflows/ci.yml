@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+defaults:
+  run:
+    shell: bash # turns on pipefail, so "pytest | tee" still fails when a test does
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -22,7 +26,10 @@ jobs:
       - name: Lint
         run: ruff check .
       - name: Tests (no network, no CLIP download)
-        run: pytest -q
+        run: pytest -q | tee out.txt
+      - name: Show what failed
+        if: failure()
+        run: grep -E "^(E  |FAILED|ERROR)" out.txt | head -8 | sed "s/^/::error::/"
 
   docker:
     runs-on: ubuntu-latest
@@ -42,14 +49,16 @@ jobs:
         run: |
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -e ".[dev]"
-          python -m pytest -q tests/test_docker.py -rs | tee docker_tests.txt
-          ! grep -q skipped docker_tests.txt
+          pytest -q tests/test_docker.py -rs | tee out.txt
+          if grep -q skipped out.txt; then echo "::error::the sandbox tests did not run"; exit 1; fi
       - name: Upload, approve, repair and download on the full stack
         run: |
           docker compose up -d --wait
           export SHAGENT_API_KEY=$(docker compose exec -T api python -m shagent.service.admin add-user ci)
-          python docker/smoke.py http://127.0.0.1:8000
+          python docker/smoke.py http://127.0.0.1:8000 2>&1 | tee out.txt
           curl -fsS http://127.0.0.1:8501/_stcore/health
-      - name: Logs
+      - name: Show what failed
         if: failure()
-        run: docker compose logs --tail 100
+        run: |
+          grep -E "^(E  |FAILED|ERROR|[A-Za-z]*Error)" out.txt | head -8 | sed "s/^/::error::/" || true
+          docker compose logs --tail 100

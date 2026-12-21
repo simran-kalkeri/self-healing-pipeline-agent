@@ -3,6 +3,7 @@
 import numpy as np
 import pandas as pd
 import pytest
+from world import embed_fn, world  # noqa: F401
 
 from shagent.agent.graph import Agent
 from shagent.agent.journal import ApprovalNeeded, Journal
@@ -11,7 +12,6 @@ from shagent.agent.training import Trained
 from shagent.diagnostics import Finding
 from shagent.faults import inject
 from shagent.repairs import Version, isolation
-from tests.world import embed_fn, world  # noqa: F401
 
 
 def make(classes, journal=None):

@@ -9,13 +9,13 @@ import pytest
 pytest.importorskip("fastapi")
 pytest.importorskip("sqlalchemy")
 from fastapi.testclient import TestClient  # noqa: E402
+from test_uploads import embed, table  # noqa: E402
 
 from shagent.service.api import create_app  # noqa: E402
 from shagent.service.db import Database  # noqa: E402
 from shagent.service.settings import Settings  # noqa: E402
 from shagent.service.worker import Worker  # noqa: E402
 from shagent.uploads.ingest import Limits  # noqa: E402
-from tests.test_uploads import embed, table  # noqa: E402
 
 
 @pytest.fixture

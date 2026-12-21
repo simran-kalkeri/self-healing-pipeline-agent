@@ -4,9 +4,9 @@ docker build -t shagent-sandbox:latest -f docker/sandbox.Dockerfile docker
 """
 
 import pytest
+from test_usercode import BATCH, GOOD, build, checks, propose, table
 
 from shagent.repairs import isolation
-from tests.test_usercode import BATCH, GOOD, build, checks, propose, table
 
 pytestmark = pytest.mark.skipif(not isolation.docker_ready(), reason="no sandbox image")
 

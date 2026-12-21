@@ -6,13 +6,13 @@ import zipfile
 
 import pandas as pd
 import pytest
+from test_uploads import embed, make_job, table
 
 from shagent.uploads.build import build
 from shagent.uploads.ingest import UploadError
 from shagent.uploads.job import Options, PatchNeedsApproval, Progress, inspect, run_job
 from shagent.uploads.propose import propose
 from shagent.uploads.usercode import check_source, make_diff, propose_patch, run_code
-from tests.test_uploads import embed, make_job, table
 
 GOOD = """import numpy as np
 import pandas as pd

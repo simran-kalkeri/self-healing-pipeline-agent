@@ -1,0 +1,9 @@
+*
+!pyproject.toml
+!shagent
+!app
+!results
+!docker
+results/bench/raw
+**/__pycache__
+**/*.pyc

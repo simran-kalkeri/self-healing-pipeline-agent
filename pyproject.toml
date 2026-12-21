@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "shagent"
-version = "0.4.0.dev0"
+version = "1.0.0"
 description = "Self-healing agent that diagnoses and repairs failures in multimodal ML pipelines."
 requires-python = ">=3.11"
 dependencies = [
@@ -24,10 +24,21 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.4"]
+service = [
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "python-multipart>=0.0.9",
+    "sqlalchemy>=2",
+    "psycopg[binary]>=3.1",
+]
+app = ["streamlit>=1.50", "httpx>=0.27"]
+dev = ["pytest>=8", "ruff>=0.4", "httpx>=0.27", "shagent[service,app]"]
 
 [tool.setuptools.packages.find]
 include = ["shagent*"]
+
+[tool.setuptools.package-data]
+shagent = ["data/contract.yaml"]
 
 [tool.ruff]
 line-length = 100

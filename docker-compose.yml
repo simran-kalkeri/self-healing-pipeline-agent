@@ -1,0 +1,84 @@
+# docker compose --profile build-only build && docker compose up -d
+#
+# The worker gets the Docker socket so it can start sandbox containers. That makes the
+# worker as powerful as root on this machine, so it has no open port; only the API and the
+# app can be reached, and neither has the socket. On a shared or public host, give the
+# worker its own machine or a rootless Docker daemon.
+name: shagent
+
+x-service: &service
+  image: shagent:latest
+  environment: &env
+    DATABASE_URL: postgresql+psycopg://shagent:${POSTGRES_PASSWORD:?set it in .env}@db:5432/shagent
+    SHAGENT_RETENTION_DAYS: ${SHAGENT_RETENTION_DAYS:-7}
+  volumes:
+    - storage:/storage
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: shagent
+      POSTGRES_DB: shagent
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shagent"]
+      interval: 3s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    <<: *service
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000" # put a TLS reverse proxy in front to publish it
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      retries: 20
+    depends_on:
+      db: { condition: service_healthy }
+
+  worker:
+    <<: *service
+    command: ["python", "-m", "shagent.service.worker"]
+    environment:
+      <<: *env
+      SHAGENT_SANDBOX: docker
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
+    volumes:
+      - storage:/storage
+      - models:/models
+      - /var/run/docker.sock:/var/run/docker.sock
+    group_add: ["${DOCKER_GID:-0}"] # Linux: stat -c %g /var/run/docker.sock
+    depends_on:
+      api: { condition: service_healthy } # the API creates the tables
+
+  app:
+    image: shagent-app:latest
+    build:
+      context: .
+      dockerfile: docker/app.Dockerfile
+    environment:
+      SHAGENT_API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:8501:8501"
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  sandbox: # only built, never started by compose
+    image: shagent-sandbox:latest
+    build:
+      context: docker
+      dockerfile: sandbox.Dockerfile
+    profiles: ["build-only"]
+
+volumes:
+  db:
+  storage:
+  models:

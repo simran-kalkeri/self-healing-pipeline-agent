@@ -68,6 +68,11 @@ class Contract(BaseModel):
     def required_columns(self) -> list[str]:
         return [self.id_column, self.target.column, *self.feature_columns]
 
+    def absent(self, modality: str) -> bool:
+        """True for a modality the dataset never had (its column is a null placeholder)."""
+        spec = self.modalities.get(modality)
+        return spec is None or self.null_limit(spec.column) >= 1.0
+
     def null_limit(self, column: str) -> float:
         return self.max_null_fraction.get(column, self.max_null_fraction.get("default", 0.05))
 

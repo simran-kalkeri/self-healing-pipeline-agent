@@ -22,7 +22,8 @@ from typing import Any, TypedDict
 from langgraph.graph import END, StateGraph
 
 from shagent.agent.incident import incident_markdown
-from shagent.agent.memory import Memory, Verdict, judge
+from shagent.agent.journal import Journal
+from shagent.agent.memory import TOLERANCE, Memory, Verdict, judge
 from shagent.agent.policy import (
     UNKNOWN,
     Observation,
@@ -52,6 +53,7 @@ from shagent.generic.reference import Reference
 from shagent.generic.signals import error_slices, profile_shift
 from shagent.generic.view import build_view
 from shagent.repairs import ACTIONS, RepairInput, Version, apply
+from shagent.repairs.base import RepairResult
 
 STAGNATION_WINDOW = 3
 
@@ -87,6 +89,9 @@ class Agent:
     memory: Memory = field(default_factory=Memory)
     reference: Reference | None = None  # healthy profile -> fault-agnostic signals
     skills: SkillLibrary | None = None
+    journal: Journal | None = None  # approval mode and resuming a stopped run
+    share_rows: bool = True  # may example rows be shown to the LLM?
+    final: tuple | None = None  # (Version, Trained) once the run has finished
 
     # nodes ---------------------------------------------------------------------------
     def contract_check(self, s: State) -> State:
@@ -235,7 +240,35 @@ class Agent:
         if not verdict.success:  # restore the version the repair was applied to
             out |= {k: prev[k] for k in ("version", "trained", "findings", "ctx", "emb", "view")}
             out["report"] = self._report(step, prev["version"], prev["findings"], prev["trained"])
+        elif fixed:
+            out |= self._drop_stale_weights(s)
         return out
+
+    def _drop_stale_weights(self, s: State) -> State:
+        """Row weights computed from broken data must not outlive the breakage.
+
+        IMPORTANCE_REWEIGHT may be kept first and the root cause repaired later. Once the
+        drift it answered no longer fires, train without the weights and keep that
+        version unless val F1 drops by more than noise."""
+        v, drift = s["version"], s["findings"].get("drift")
+        if v.sample_weights is None or drift is None or drift.fired:
+            return {}
+        plain = v.child(sample_weights=None)
+        plain.changelog.append("removed the importance weights: the drift they answered is gone")
+        cand = self.train_eval({**s, "version": plain})
+        old, new = s["trained"].val_f1, cand["trained"].val_f1
+        keep = new is not None and old is not None and new >= old - TOLERANCE
+        self.tracer.log(
+            "record",
+            s["step"],
+            f"drift is gone: val F1 {_f(old)} with its weights, {_f(new)} without -> "
+            + ("weights removed" if keep else "weights kept"),
+            version=plain.id if keep else v.id,
+        )
+        if not keep:
+            return {}
+        self.memory.handled.discard("drift")
+        return {"version": plain, **cand}
 
     def validate(self, s: State) -> State:
         step = s["step"]
@@ -261,7 +294,9 @@ class Agent:
         return {"stop_reason": reason}
 
     def decide(self, s: State) -> State:
-        d = self.policy.decide(self._obs(s))
+        obs = self._obs(s)
+        # ApprovalNeeded leaves the loop here; a later run replays the journal up to it
+        d = self.journal.next(self.policy, obs) if self.journal else self.policy.decide(obs)
         self.tracer.log(
             "decide",
             s["step"],
@@ -270,7 +305,9 @@ class Agent:
             budget=self.budget.left(s["step"]),
         )
         out: State = {"decision": d}
-        if d.action == "STOP":
+        if self.journal and self.journal.report_only:
+            out["stop_reason"] = "REPORT_ONLY"
+        elif d.action == "STOP":
             out["stop_reason"] = "POLICY_STOP" + (f" ({d.note})" if d.note else "")
         elif d.action == "ESCALATE":
             out["stop_reason"] = "ESCALATED"
@@ -293,7 +330,10 @@ class Agent:
             skills=self.skills,
         )
         try:
-            new, result = apply(d.action, inp, d.params)
+            if d.rejected:
+                new, result = v, RepairResult(action=d.action, skipped="rejected by the user")
+            else:
+                new, result = apply(d.action, inp, d.params)
         except Exception as exc:
             new, result = v, None
             skipped = f"repair raised {type(exc).__name__}: {exc}"
@@ -340,6 +380,7 @@ class Agent:
     def final_report(self, s: State) -> State:
         initial, final = s["initial"], s["trained"]
         v = s["version"]
+        self.final = (v, final)
         test0 = initial.test_metrics(self.classes)
         test1 = final.test_metrics(self.classes)
         kept = [h for h in s.get("history", []) if h.action and h.success]
@@ -409,6 +450,7 @@ class Agent:
                 trained.val_ids,
                 wrong,
                 reference=self.reference,
+                share_rows=self.share_rows,
             )
         return Observation(
             s["report"],

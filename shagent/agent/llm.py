@@ -128,6 +128,21 @@ class GroqClient:
                 time.sleep(2**attempt)
 
 
+class PatientLLM:
+    """For the service: a rate limit counts as an outage, so the rules take over.
+
+    The benchmark must not use this: there an LLM run may not become a rules run."""
+
+    def __init__(self, inner: LLMClient) -> None:
+        self.inner, self.model = inner, inner.model
+
+    def complete(self, system: str, user: str) -> tuple[str, int]:
+        try:
+            return self.inner.complete(system, user)
+        except RateLimited as exc:
+            raise ConnectionError(str(exc)) from exc
+
+
 class CachedLLM:
     def __init__(self, inner: LLMClient, cache_dir: Path | None = None) -> None:
         self.inner, self.model = inner, inner.model

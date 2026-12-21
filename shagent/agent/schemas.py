@@ -85,6 +85,7 @@ class Decision(BaseModel):
     confidence: float = Field(0.5, ge=0.0, le=1.0)
     source: Literal["rules", "llm", "fallback", "random", "guardrail", "skill"] = "rules"
     note: str = ""
+    rejected: bool = False  # a user declined it (approval mode)
 
     @field_validator("action")
     @classmethod

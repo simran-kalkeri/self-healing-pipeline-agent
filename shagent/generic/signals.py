@@ -174,10 +174,12 @@ def _domain_auc(a: np.ndarray, b: np.ndarray, seed: int) -> float:
     return float(roc_auc_score(y, p))
 
 
-def profile_shift(view: pd.DataFrame, ref: Reference, emb: dict | None, seed: int = 0) -> Finding:
+def profile_shift(
+    view: pd.DataFrame, ref: Reference, emb: dict | None, seed: int = 0, splits=SPLITS
+) -> Finding:
     rng = np.random.default_rng(seed)
     signals = []
-    for split in SPLITS:
+    for split in splits:
         part = view[view["split"] == split]
         signals += _column_signals(split, part, ref.profile[split], rng)
         if emb is not None and ref.emb:

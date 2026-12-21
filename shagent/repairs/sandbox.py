@@ -10,10 +10,8 @@ Two layers:
    ``python -I`` subprocess with a time limit and restricted builtins; data goes in
    and out through files in a temporary folder.
 
-This is the local stand-in for the container sandbox of BUILD_PLAN section 17
-(no network, read-only filesystem, CPU/memory limits), which comes with the
-production service in week 7. The static check already rejects network and
-filesystem access; the OS-level limits are not enforced here.
+The second layer is not real isolation. With ``SHAGENT_SANDBOX=docker`` the same runner
+goes into a throwaway container instead (``isolation.py``); the service requires that.
 """
 
 from __future__ import annotations
@@ -26,6 +24,8 @@ import tempfile
 from pathlib import Path
 
 import pandas as pd
+
+from shagent.repairs import isolation
 
 ALLOWED_MODULES = {
     "pandas",
@@ -169,6 +169,9 @@ else:
 
 
 def _run(kind: str, workdir: Path, code: str, timeout: int) -> None:
+    if isolation.mode() != "process":  # docker, or refused when no container is available
+        _run_isolated(kind, workdir, code, timeout)
+        return
     (workdir / "code.py").write_text(code, encoding="utf-8")
     (workdir / "runner.py").write_text(_RUNNER, encoding="utf-8")
     try:
@@ -187,6 +190,32 @@ def _run(kind: str, workdir: Path, code: str, timeout: int) -> None:
             if proc.stderr.strip()
             else "runtime error"
         )
+
+
+def _run_isolated(kind: str, workdir: Path, code: str, timeout: int) -> None:
+    """The same runner in a throwaway container. Images travel in and out as bytes."""
+    files = {"code.py": code.encode(), "runner.py": _RUNNER.encode()}
+    jobs = []
+    if kind == "table":
+        files["in.parquet"] = (workdir / "in.parquet").read_bytes()
+    else:
+        jobs = json.loads((workdir / "jobs.json").read_text(encoding="utf-8"))
+        for i, (src, _) in enumerate(jobs):
+            files[f"in_{i}"] = Path(src).read_bytes()
+        files["jobs.json"] = json.dumps(
+            [[f"in_{i}", f"out_{i}.jpg"] for i in range(len(jobs))]
+        ).encode()
+    try:
+        out = isolation.run(files, ["runner.py", kind, "."], timeout)
+    except isolation.IsolationError as exc:
+        raise SandboxError(str(exc)) from exc
+    names = ["out.parquet"] if kind == "table" else [f"out_{i}.jpg" for i in range(len(jobs))]
+    if any(n not in out for n in names):
+        raise SandboxError("the code produced no output")
+    if kind == "table":
+        (workdir / "out.parquet").write_bytes(out["out.parquet"])
+    for i, (_, dst) in enumerate(jobs):
+        Path(dst).write_bytes(out[f"out_{i}.jpg"])
 
 
 def run_table(code: str, df: pd.DataFrame, timeout: int = TIMEOUT) -> pd.DataFrame:

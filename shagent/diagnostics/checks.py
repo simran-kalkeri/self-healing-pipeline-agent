@@ -21,6 +21,7 @@ from shagent.data.contract import validate
 from shagent.data.dedup import fingerprints, match_pairs
 from shagent.diagnostics.base import Context, Finding
 from shagent.diagnostics.pixels import robust_z, stats_table
+from shagent.features.tabular import TabularEncoder
 
 Diagnostic = Callable[[Context], Finding]
 
@@ -141,7 +142,14 @@ def label_issues(ctx: Context, fire_rate: float = 0.10) -> Finding:
             summary="skipped: no embeddings",
         )
     train = ctx.mask("train")
-    x = np.hstack([ctx.embeddings["image"][train], ctx.embeddings["text"][train]])
+    blocks = [ctx.embeddings[m][train] for m in ("image", "text")]
+    if any(not np.abs(b).any() for b in blocks) and ctx.contract.tabular.columns:
+        # an upload without images or text: judge labels on the table as well
+        tab = ctx.contract.tabular
+        enc = TabularEncoder(tab.categorical, tab.numeric)
+        blocks = [b for b in blocks if np.abs(b).any()]
+        blocks.append(enc.fit(ctx.ds.items[train]).transform(ctx.ds.items[train]))
+    x = np.hstack(blocks)
     names, y = np.unique(ctx.labels[train], return_inverse=True)
     counts = np.bincount(y)
     keep = counts[y] >= 5  # a class needs a few rows per fold
@@ -237,6 +245,8 @@ def leakage(ctx: Context) -> Finding:
     """Train rows that are a copy (same bytes) or a re-saved near-duplicate of a val row,
     with the same title. Uses the matcher that groups re-listings before splitting
     (shagent.data.dedup), so on correctly split data this finds nothing."""
+    if ctx.contract.absent("image"):
+        return _table_leakage(ctx)
     items = ctx.ds.items
     tr, va = ctx.mask("train"), ctx.mask("val")
     texts = items["text"].fillna("").astype(str).str.lower().to_numpy()
@@ -267,6 +277,31 @@ def leakage(ctx: Context) -> Finding:
         rows=ctx.ids[leaked].tolist(),
         columns=["image", "text"] if leaked.any() else [],
         evidence={"exact": int(exact.sum()), "near": int(near.sum())},
+    )
+
+
+def _table_leakage(ctx: Context) -> Finding:
+    """Without images: train rows whose features and label all equal a val row's.
+
+    Coarse tables repeat naturally, so the rate must be well above how often val rows
+    repeat each other."""
+    cols = [c for c in ctx.contract.required_columns if c in ctx.ds.items.columns]
+    cols = [c for c in cols if c != ctx.contract.id_column]
+    key = pd.util.hash_pandas_object(ctx.ds.items[cols].astype(str), index=False).to_numpy()
+    tr, va = ctx.mask("train"), ctx.mask("val")
+    leaked = tr & np.isin(key, key[va])
+    rate = float(leaked[tr].mean()) if tr.any() else 0.0
+    natural = float(pd.Series(key[va]).duplicated(keep=False).mean()) if va.any() else 0.0
+    fired = rate > 0.005 and rate > 3 * natural
+    return Finding(
+        diagnostic="leakage",
+        fired=fired,
+        fault_hint="F5",
+        score=rate,
+        summary=f"{int(leaked.sum())} train rows equal a val row in every column",
+        rows=ctx.ids[leaked].tolist() if fired else [],
+        columns=["table"] if fired else [],
+        evidence={"exact": int(leaked.sum()), "val_self_duplicates": natural},
     )
 
 

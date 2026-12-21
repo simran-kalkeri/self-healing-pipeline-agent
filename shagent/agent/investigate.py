@@ -45,9 +45,11 @@ class Tools:
         val_ids=None,
         val_wrong=None,
         reference=None,
+        share_rows: bool = True,
     ) -> None:
         self.view, self.items, self.id_col, self.text_col = view, items, id_col, text_col
         self.ref = reference
+        self.share_rows = share_rows
         self.wrong = None
         if val_ids is not None:
             self.wrong = pd.Series(val_wrong, index=val_ids)
@@ -128,6 +130,8 @@ class Tools:
         return out
 
     def sample_rows(self, where=None, split: str = "train", n: int = 5, **_ignored) -> list:
+        if not self.share_rows:
+            return []  # privacy setting: only aggregates may leave
         part = self._part({"split": split, "where": where})
         pick = part.sample(min(n, 5, len(part)), random_state=0) if len(part) else part
         text = self.items.set_index(self.id_col)[self.text_col]
@@ -143,6 +147,8 @@ class Tools:
         return rows
 
     def run(self, test: dict) -> dict:
+        if not isinstance(test, dict):
+            return {"error": "a test must be an object with tool and args"}
         tool, args = test.get("tool"), test.get("args", {}) or {}
         fn = {
             "compare": self.compare,
@@ -268,7 +274,7 @@ def investigate(
     user1 = json.dumps({"signals": context, "flagged_examples": samples}, default=str)
     try:
         h = ask(ROUND1.format(tools=TOOLS_DOC), user1)
-        hyps = h.get("hypotheses", [])[:3]
+        hyps = [x for x in h.get("hypotheses", []) if isinstance(x, dict)][:3]
     except RateLimited:
         raise
     except Exception as exc:
@@ -292,7 +298,7 @@ def investigate(
     )
     try:
         d = ask(system2, user2)
-        record["verdicts"] = d.get("verdicts", [])
+        record["verdicts"] = [v for v in d.get("verdicts", []) if isinstance(v, dict)]
         decision = Decision(
             diagnosis=d.get("diagnosis", ""),
             action=d.get("action", "ESCALATE"),

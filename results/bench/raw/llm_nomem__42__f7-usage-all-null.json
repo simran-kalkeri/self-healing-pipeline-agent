@@ -1,0 +1,43 @@
+{
+ "scenario": "F7 usage all null",
+ "fault": "F7",
+ "group": "seen",
+ "policy": "llm_nomem",
+ "seed": 42,
+ "test_broken": 0.9409147194292075,
+ "test_after": 0.9432426478847957,
+ "crashed_before": false,
+ "stop": "ESCALATED",
+ "kept": [
+  "REPAIR_SCHEMA"
+ ],
+ "tried": [
+  "REPAIR_SCHEMA",
+  "CLASS_WEIGHTS"
+ ],
+ "steps": 2,
+ "incident": true,
+ "llm_calls": 5,
+ "tokens": 7469,
+ "seconds": 131.0,
+ "fallbacks": 1,
+ "decision_sources": [
+  "llm",
+  "llm",
+  "fallback"
+ ],
+ "detection": {
+  "fired": [
+   "schema_check"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.0,
+  "row_precision": null
+ },
+ "changelog": [
+  "dropped feature 'usage' (100% null: no signal left)"
+ ],
+ "run_dir": "runs/bench/llm_nomem/42/f7-usage-all-null"
+}

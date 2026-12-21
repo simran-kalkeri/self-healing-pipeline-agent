@@ -1,0 +1,54 @@
+{
+ "scenario": "F5 val->train leak 10%",
+ "fault": "F5",
+ "group": "seen",
+ "policy": "random",
+ "seed": 43,
+ "test_broken": 0.9515774646696344,
+ "test_after": 0.9506823051346641,
+ "crashed_before": false,
+ "stop": "MAX_STEPS",
+ "kept": [
+  "MODALITY_DROPOUT_TRAINING",
+  "RESAMPLE_TRAIN_ONLY",
+  "CLASS_WEIGHTS"
+ ],
+ "tried": [
+  "MODALITY_DROPOUT_TRAINING",
+  "RESAMPLE_TRAIN_ONLY",
+  "DROP_FEATURE",
+  "REPAIR_SCHEMA",
+  "CLASS_WEIGHTS",
+  "REPAIR_SCHEMA"
+ ],
+ "steps": 6,
+ "incident": true,
+ "llm_calls": 0,
+ "tokens": 0,
+ "seconds": 147.9,
+ "fallbacks": 0,
+ "decision_sources": [
+  "random",
+  "random",
+  "random",
+  "random",
+  "random",
+  "random"
+ ],
+ "detection": {
+  "fired": [
+   "leakage"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.9475806451612904,
+  "row_precision": 1.0
+ },
+ "changelog": [
+  "train the fusion MLP with modality dropout 0.25",
+  "oversample small classes in train to half the median class size",
+  "weight the loss by inverse class frequency (train)"
+ ],
+ "run_dir": "runs/bench/random/43/f5-val-train-leak-10"
+}

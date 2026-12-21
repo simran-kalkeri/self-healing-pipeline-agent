@@ -1,0 +1,42 @@
+{
+ "scenario": "F1 label noise 20%",
+ "fault": "F1",
+ "group": "seen",
+ "policy": "rules",
+ "seed": 43,
+ "test_broken": 0.9317870095612635,
+ "test_after": 0.9347148009498752,
+ "crashed_before": false,
+ "stop": "HEALTHY",
+ "kept": [
+  "RELABEL_OR_DROP_NOISY"
+ ],
+ "tried": [
+  "RELABEL_OR_DROP_NOISY"
+ ],
+ "steps": 1,
+ "incident": false,
+ "llm_calls": 0,
+ "tokens": 0,
+ "seconds": 77.8,
+ "fallbacks": 0,
+ "decision_sources": [
+  "rules"
+ ],
+ "detection": {
+  "fired": [
+   "error_slices",
+   "label_issues"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.7997323818019625,
+  "row_precision": 0.8392230283173414
+ },
+ "changelog": [
+  "relabelled 3184 train rows (out-of-fold confidence >= 0.60)",
+  "dropped 1089 low-confidence suspects"
+ ],
+ "run_dir": "runs/bench/rules/43/f1-label-noise-20"
+}

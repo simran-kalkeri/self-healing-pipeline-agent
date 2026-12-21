@@ -1,0 +1,45 @@
+{
+ "scenario": "F8 watermark 6 classes",
+ "fault": "F8",
+ "group": "seen",
+ "policy": "llm_nomem",
+ "seed": 42,
+ "test_broken": 0.9370927796071915,
+ "test_after": 0.946499062152163,
+ "crashed_before": false,
+ "stop": "ESCALATED",
+ "kept": [
+  "DROP_FEATURE"
+ ],
+ "tried": [
+  "DROP_FEATURE",
+  "DROP_FEATURE"
+ ],
+ "steps": 2,
+ "incident": true,
+ "llm_calls": 5,
+ "tokens": 8539,
+ "seconds": 136.2,
+ "fallbacks": 1,
+ "decision_sources": [
+  "llm",
+  "llm",
+  "fallback"
+ ],
+ "detection": {
+  "fired": [
+   "error_slices",
+   "profile_shift",
+   "shortcut"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 1.0,
+  "row_precision": 0.9968612680477087
+ },
+ "changelog": [
+  "painted out the corner stamp on 3186 train images (background colour); the rest of each photo is kept"
+ ],
+ "run_dir": "runs/bench/llm_nomem/42/f8-watermark-6-classes"
+}

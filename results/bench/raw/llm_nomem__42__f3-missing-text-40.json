@@ -1,0 +1,55 @@
+{
+ "scenario": "F3 missing text 40%",
+ "fault": "F3",
+ "group": "seen",
+ "policy": "llm_nomem",
+ "seed": 42,
+ "test_broken": 0.9504081492714661,
+ "test_after": 0.9509591341969887,
+ "crashed_before": false,
+ "stop": "ESCALATED",
+ "kept": [
+  "MODALITY_DROPOUT_TRAINING",
+  "GENERATED_REPAIR",
+  "IMPORTANCE_REWEIGHT",
+  "IMPORTANCE_REWEIGHT"
+ ],
+ "tried": [
+  "MODALITY_DROPOUT_TRAINING",
+  "GENERATED_REPAIR",
+  "IMPORTANCE_REWEIGHT",
+  "IMPORTANCE_REWEIGHT"
+ ],
+ "steps": 4,
+ "incident": true,
+ "llm_calls": 8,
+ "tokens": 24789,
+ "seconds": 353.7,
+ "fallbacks": 1,
+ "decision_sources": [
+  "llm",
+  "llm",
+  "llm",
+  "llm",
+  "fallback"
+ ],
+ "detection": {
+  "fired": [
+   "error_slices",
+   "missing_modality",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 1.0,
+  "row_precision": 1.0
+ },
+ "changelog": [
+  "train the fusion MLP with modality dropout 0.25",
+  "generated repair: Restore missing text values by copying from the raw text column. (11943 train_val rows, flagged rows)",
+  "importance weights from text (clipped at 10, max weight 1.2)",
+  "importance weights from text (clipped at 10, max weight 1.2)"
+ ],
+ "run_dir": "runs/bench/llm_nomem/42/f3-missing-text-40"
+}

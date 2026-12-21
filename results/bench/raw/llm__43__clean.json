@@ -1,0 +1,34 @@
+{
+ "scenario": "clean",
+ "fault": null,
+ "group": "clean",
+ "policy": "llm",
+ "seed": 43,
+ "test_broken": 0.9526497879077683,
+ "test_after": 0.9526497879077683,
+ "crashed_before": false,
+ "stop": "ESCALATED",
+ "kept": [],
+ "tried": [],
+ "steps": 0,
+ "incident": true,
+ "llm_calls": 2,
+ "tokens": 5060,
+ "seconds": 88.4,
+ "fallbacks": 0,
+ "decision_sources": [
+  "llm"
+ ],
+ "detection": {
+  "fired": [
+   "error_slices"
+  ],
+  "noticed": true,
+  "right_tool": null,
+  "located": null,
+  "row_recall": null,
+  "row_precision": null
+ },
+ "changelog": [],
+ "run_dir": "runs/bench/llm/43/clean"
+}

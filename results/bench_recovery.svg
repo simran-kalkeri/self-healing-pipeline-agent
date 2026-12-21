@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 790 490" font-family="system-ui, sans-serif" font-size="11">
+<rect width="790" height="490" fill="#fff"/>
+<text x="250" y="20" font-size="13" font-weight="600">Recovery of lost test macro-F1, faults that cost at least 0.01</text>
+<line x1="250.0" y1="35" x2="250.0" y2="450" stroke="#ddd"/><text x="250.0" y="464" text-anchor="middle" fill="#666">-100%</text>
+<line x1="350.0" y1="35" x2="350.0" y2="450" stroke="#ddd"/><text x="350.0" y="464" text-anchor="middle" fill="#666">-50%</text>
+<line x1="450.0" y1="35" x2="450.0" y2="450" stroke="#ddd"/><text x="450.0" y="464" text-anchor="middle" fill="#666">0%</text>
+<line x1="550.0" y1="35" x2="550.0" y2="450" stroke="#ddd"/><text x="550.0" y="464" text-anchor="middle" fill="#666">50%</text>
+<line x1="650.0" y1="35" x2="650.0" y2="450" stroke="#ddd"/><text x="650.0" y="464" text-anchor="middle" fill="#666">100%</text>
+<text x="242" y="65.0" text-anchor="end" dominant-baseline="middle">F1 label noise 20%</text>
+<rect x="444.2" y="40.0" width="5.8" height="8" fill="#9aa0a6"><title>F1 label noise 20% / random: -3%</title></rect>
+<rect x="450.0" y="49.0" width="39.0" height="8" fill="#4c78a8"><title>F1 label noise 20% / rules: 20%</title></rect>
+<rect x="450.0" y="58.0" width="1.5" height="8" fill="#f2b134"><title>F1 label noise 20% / llm_nomem: 1%</title></rect>
+<rect x="450.0" y="67.0" width="39.0" height="8" fill="#e45756"><title>F1 label noise 20% / llm: 20%</title></rect>
+<text x="242" y="115.0" text-anchor="end" dominant-baseline="middle">F4 3 classes at 5%</text>
+<rect x="450.0" y="90.0" width="76.5" height="8" fill="#9aa0a6"><title>F4 3 classes at 5% / random: 38%</title></rect>
+<rect x="450.0" y="99.0" width="53.4" height="8" fill="#4c78a8"><title>F4 3 classes at 5% / rules: 27%</title></rect>
+<rect x="450.0" y="108.0" width="74.7" height="8" fill="#f2b134"><title>F4 3 classes at 5% / llm_nomem: 37%</title></rect>
+<rect x="450.0" y="117.0" width="63.4" height="8" fill="#e45756"><title>F4 3 classes at 5% / llm: 32%</title></rect>
+<text x="242" y="165.0" text-anchor="end" dominant-baseline="middle">F6 drop 90% of women (train)</text>
+<rect x="450.0" y="140.0" width="5.6" height="8" fill="#9aa0a6"><title>F6 drop 90% of women (train) / random: 3%</title></rect>
+<rect x="447.0" y="149.0" width="3.0" height="8" fill="#4c78a8"><title>F6 drop 90% of women (train) / rules: -2%</title></rect>
+<rect x="450.0" y="158.0" width="4.4" height="8" fill="#f2b134"><title>F6 drop 90% of women (train) / llm_nomem: 2%</title></rect>
+<rect x="450.0" y="167.0" width="8.9" height="8" fill="#e45756"><title>F6 drop 90% of women (train) / llm: 4%</title></rect>
+<text x="242" y="215.0" text-anchor="end" dominant-baseline="middle">F7 usage all null</text>
+<rect x="450.0" y="190.0" width="17.9" height="8" fill="#9aa0a6"><title>F7 usage all null / random: 9%</title></rect>
+<rect x="450.0" y="199.0" width="3.4" height="8" fill="#4c78a8"><title>F7 usage all null / rules: 2%</title></rect>
+<rect x="450.0" y="208.0" width="20.7" height="8" fill="#f2b134"><title>F7 usage all null / llm_nomem: 10%</title></rect>
+<rect x="450.0" y="217.0" width="3.4" height="8" fill="#e45756"><title>F7 usage all null / llm: 2%</title></rect>
+<text x="242" y="265.0" text-anchor="end" dominant-baseline="middle">F8 leaked usage codes</text>
+<rect x="450.0" y="240.0" width="86.6" height="8" fill="#9aa0a6"><title>F8 leaked usage codes / random: 43%</title></rect>
+<rect x="450.0" y="249.0" width="89.7" height="8" fill="#4c78a8"><title>F8 leaked usage codes / rules: 45%</title></rect>
+<rect x="450.0" y="258.0" width="89.7" height="8" fill="#f2b134"><title>F8 leaked usage codes / llm_nomem: 45%</title></rect>
+<rect x="450.0" y="267.0" width="89.7" height="8" fill="#e45756"><title>F8 leaked usage codes / llm: 45%</title></rect>
+<text x="242" y="315.0" text-anchor="end" dominant-baseline="middle">F8 watermark 6 classes</text>
+<rect x="450.0" y="290.0" width="87.8" height="8" fill="#9aa0a6"><title>F8 watermark 6 classes / random: 44%</title></rect>
+<rect x="450.0" y="299.0" width="90.5" height="8" fill="#4c78a8"><title>F8 watermark 6 classes / rules: 45%</title></rect>
+<rect x="450.0" y="308.0" width="50.2" height="8" fill="#f2b134"><title>F8 watermark 6 classes / llm_nomem: 25%</title></rect>
+<rect x="450.0" y="317.0" width="90.5" height="8" fill="#e45756"><title>F8 watermark 6 classes / llm: 45%</title></rect>
+<text x="242" y="365.0" text-anchor="end" dominant-baseline="middle">U4 one class's titles in Spanish</text>
+<rect x="450.0" y="340.0" width="63.4" height="8" fill="#9aa0a6"><title>U4 one class's titles in Spanish / random: 32%</title></rect>
+<rect x="450.0" y="349.0" width="28.8" height="8" fill="#4c78a8"><title>U4 one class's titles in Spanish / rules: 14%</title></rect>
+<rect x="450.0" y="358.0" width="46.1" height="8" fill="#f2b134"><title>U4 one class's titles in Spanish / llm_nomem: 23%</title></rect>
+<rect x="450.0" y="367.0" width="25.2" height="8" fill="#e45756"><title>U4 one class's titles in Spanish / llm: 13%</title></rect>
+<text x="242" y="415.0" text-anchor="end" dominant-baseline="middle">U6 shifted class ids 30%</text>
+<rect x="450.0" y="390.0" width="13.3" height="8" fill="#9aa0a6"><title>U6 shifted class ids 30% / random: 7%</title></rect>
+<rect x="450.0" y="399.0" width="73.0" height="8" fill="#4c78a8"><title>U6 shifted class ids 30% / rules: 36%</title></rect>
+<rect x="450.0" y="408.0" width="78.5" height="8" fill="#f2b134"><title>U6 shifted class ids 30% / llm_nomem: 39%</title></rect>
+<rect x="450.0" y="417.0" width="73.0" height="8" fill="#e45756"><title>U6 shifted class ids 30% / llm: 36%</title></rect>
+<rect x="670" y="50" width="10" height="10" fill="#9aa0a6"/><text x="686" y="59">random</text>
+<rect x="670" y="66" width="10" height="10" fill="#4c78a8"/><text x="686" y="75">rules</text>
+<rect x="670" y="82" width="10" height="10" fill="#f2b134"/><text x="686" y="91">llm_nomem</text>
+<rect x="670" y="98" width="10" height="10" fill="#e45756"/><text x="686" y="107">llm</text>
+</svg>

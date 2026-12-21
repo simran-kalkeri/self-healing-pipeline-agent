@@ -1,0 +1,43 @@
+{
+ "scenario": "U4 one class's titles in Spanish",
+ "fault": "U4",
+ "group": "unseen",
+ "policy": "rules",
+ "seed": 42,
+ "test_broken": 0.9291931562733431,
+ "test_after": 0.9292739783304551,
+ "crashed_before": false,
+ "stop": "ESCALATED",
+ "kept": [
+  "IMPORTANCE_REWEIGHT"
+ ],
+ "tried": [
+  "IMPORTANCE_REWEIGHT"
+ ],
+ "steps": 1,
+ "incident": true,
+ "llm_calls": 0,
+ "tokens": 0,
+ "seconds": 170.3,
+ "fallbacks": 0,
+ "decision_sources": [
+  "rules",
+  "rules"
+ ],
+ "detection": {
+  "fired": [
+   "drift",
+   "error_slices",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": null,
+  "located": true,
+  "row_recall": 0.8232227488151659,
+  "row_precision": 0.6458449525934189
+ },
+ "changelog": [
+  "importance weights from text (clipped at 10, max weight 3.2)"
+ ],
+ "run_dir": "runs/bench/rules/42/u4-one-class-s-titles-in-spanish"
+}

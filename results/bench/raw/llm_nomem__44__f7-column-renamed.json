@@ -1,0 +1,44 @@
+{
+ "scenario": "F7 column renamed",
+ "fault": "F7",
+ "group": "seen",
+ "policy": "llm_nomem",
+ "seed": 44,
+ "test_broken": null,
+ "test_after": 0.9508083946443314,
+ "crashed_before": true,
+ "stop": "HEALTHY",
+ "kept": [
+  "REPAIR_SCHEMA",
+  "MODALITY_DROPOUT_TRAINING"
+ ],
+ "tried": [
+  "REPAIR_SCHEMA",
+  "MODALITY_DROPOUT_TRAINING"
+ ],
+ "steps": 2,
+ "incident": false,
+ "llm_calls": 3,
+ "tokens": 0,
+ "seconds": 92.6,
+ "fallbacks": 0,
+ "decision_sources": [
+  "llm",
+  "llm"
+ ],
+ "detection": {
+  "fired": [
+   "schema_check"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.0,
+  "row_precision": null
+ },
+ "changelog": [
+  "renamed column 'base_colour' back to 'baseColour'",
+  "train the fusion MLP with modality dropout 0.25"
+ ],
+ "run_dir": "runs/bench/llm_nomem/44/f7-column-renamed"
+}

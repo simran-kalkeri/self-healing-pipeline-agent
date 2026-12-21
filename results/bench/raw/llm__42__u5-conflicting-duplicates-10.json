@@ -1,0 +1,41 @@
+{
+ "scenario": "U5 conflicting duplicates 10%",
+ "fault": "U5",
+ "group": "unseen",
+ "policy": "llm",
+ "seed": 42,
+ "test_broken": 0.9456433908982387,
+ "test_after": 0.9429472706637786,
+ "crashed_before": false,
+ "stop": "HEALTHY",
+ "kept": [
+  "RELABEL_OR_DROP_NOISY"
+ ],
+ "tried": [
+  "RELABEL_OR_DROP_NOISY"
+ ],
+ "steps": 1,
+ "incident": false,
+ "llm_calls": 2,
+ "tokens": 2573,
+ "seconds": 101.7,
+ "fallbacks": 0,
+ "decision_sources": [
+  "llm"
+ ],
+ "detection": {
+  "fired": [
+   "error_slices"
+  ],
+  "noticed": true,
+  "right_tool": null,
+  "located": true,
+  "row_recall": 0.0,
+  "row_precision": 0.0
+ },
+ "changelog": [
+  "relabelled 1913 train rows (out-of-fold confidence >= 0.60)",
+  "dropped 396 low-confidence suspects"
+ ],
+ "run_dir": "runs/bench/llm/42/u5-conflicting-duplicates-10"
+}

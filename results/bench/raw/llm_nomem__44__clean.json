@@ -1,0 +1,41 @@
+{
+ "scenario": "clean",
+ "fault": null,
+ "group": "clean",
+ "policy": "llm_nomem",
+ "seed": 44,
+ "test_broken": 0.9566594678217082,
+ "test_after": 0.9444568603204148,
+ "crashed_before": false,
+ "stop": "HEALTHY",
+ "kept": [
+  "RELABEL_OR_DROP_NOISY"
+ ],
+ "tried": [
+  "RELABEL_OR_DROP_NOISY"
+ ],
+ "steps": 1,
+ "incident": false,
+ "llm_calls": 2,
+ "tokens": 5980,
+ "seconds": 150.4,
+ "fallbacks": 0,
+ "decision_sources": [
+  "llm"
+ ],
+ "detection": {
+  "fired": [
+   "error_slices"
+  ],
+  "noticed": true,
+  "right_tool": null,
+  "located": null,
+  "row_recall": null,
+  "row_precision": null
+ },
+ "changelog": [
+  "relabelled 239 train rows (out-of-fold confidence >= 0.60)",
+  "dropped 87 low-confidence suspects"
+ ],
+ "run_dir": "runs/bench/llm_nomem/44/clean"
+}

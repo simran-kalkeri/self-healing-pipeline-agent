@@ -40,18 +40,44 @@ def api_key(name: str = "GROQ_API_KEY") -> str | None:
     return None
 
 
+DEFAULT_MODEL = "openai/gpt-oss-120b"  # override with GROQ_MODEL in .env
+
+
+class RateLimited(RuntimeError):
+    """The provider's rate limit did not clear in time (e.g. a daily token cap)."""
+
+
+def _retry_after(value: str | None) -> float:
+    try:
+        return min(max(float(value), 1.0), 600.0)
+    except (TypeError, ValueError):
+        return 20.0
+
+
+GROQ_URL = "https://api.groq.com/openai/v1"
+
+
 class GroqClient:
-    url = "https://api.groq.com/openai/v1/chat/completions"
+    """Groq, or any OpenAI-compatible server when ``LLM_BASE_URL`` is set (e.g. a local
+    model at ``http://127.0.0.1:11434/v1``). The Groq key is never sent to another host."""
 
     def __init__(
         self,
-        model: str = "llama-3.3-70b-versatile",
+        model: str | None = None,
         key: str | None = None,
-        timeout: float = 60.0,
+        timeout: float | None = None,
         retries: int = 2,
+        max_wait: float = 900.0,
     ) -> None:
-        self.model, self.timeout, self.retries = model, timeout, retries
-        self.key = key or api_key()
+        self.model = model or api_key("GROQ_MODEL") or DEFAULT_MODEL
+        base = (api_key("LLM_BASE_URL") or GROQ_URL).rstrip("/")
+        self.url = f"{base}/chat/completions"
+        local = base != GROQ_URL
+        self.timeout = timeout or (600.0 if local else 60.0)
+        self.retries = retries
+        self.max_tokens = 10000 if local else 4000  # Groq's free tier: 8000 tokens a minute
+        self.max_wait = max_wait  # total seconds to wait out rate limits per call
+        self.key = key or (api_key("LLM_API_KEY") or "local" if local else api_key())
         if not self.key:
             raise RuntimeError("GROQ_API_KEY is not set (environment or .env)")
 
@@ -60,7 +86,7 @@ class GroqClient:
             {
                 "model": self.model,
                 "temperature": 0,
-                "max_tokens": 700,
+                "max_tokens": self.max_tokens,  # reasoning models spend part of it thinking
                 "response_format": {"type": "json_object"},
                 "messages": [
                     {"role": "system", "content": system},
@@ -77,16 +103,29 @@ class GroqClient:
                 "User-Agent": "shagent/0.4",
             },
         )
-        for attempt in range(self.retries + 1):
+        attempt = waited = 0
+        while True:
             try:
                 with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                     data = json.loads(resp.read())
                 return data["choices"][0]["message"]["content"], data["usage"]["total_tokens"]
+            except urllib.error.HTTPError as exc:
+                if exc.code != 429:  # rate limit: wait as long as the server asks
+                    if attempt >= self.retries:
+                        raise
+                    attempt += 1
+                    time.sleep(2**attempt)
+                    continue
+                delay = _retry_after(exc.headers.get("retry-after"))
+                if waited + delay > self.max_wait:
+                    raise RateLimited(f"Groq rate limit, retry after {delay:.0f}s") from exc
+                waited += delay
+                time.sleep(delay)
             except (urllib.error.URLError, TimeoutError, KeyError):
-                if attempt == self.retries:
+                if attempt >= self.retries:
                     raise
+                attempt += 1
                 time.sleep(2**attempt)
-        raise RuntimeError("unreachable")
 
 
 class CachedLLM:

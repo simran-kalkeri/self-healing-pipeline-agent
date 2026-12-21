@@ -1,0 +1,54 @@
+{
+ "scenario": "U1 year in two digits 50%",
+ "fault": "U1",
+ "group": "unseen",
+ "policy": "random",
+ "seed": 43,
+ "test_broken": 0.9528913305437585,
+ "test_after": 0.9491394919491952,
+ "crashed_before": false,
+ "stop": "MAX_STEPS",
+ "kept": [
+  "RESAMPLE_TRAIN_ONLY",
+  "CLASS_WEIGHTS"
+ ],
+ "tried": [
+  "MODALITY_DROPOUT_TRAINING",
+  "RESAMPLE_TRAIN_ONLY",
+  "DROP_FEATURE",
+  "REPAIR_SCHEMA",
+  "CLASS_WEIGHTS",
+  "REPAIR_SCHEMA"
+ ],
+ "steps": 6,
+ "incident": true,
+ "llm_calls": 0,
+ "tokens": 0,
+ "seconds": 119.0,
+ "fallbacks": 0,
+ "decision_sources": [
+  "random",
+  "random",
+  "random",
+  "random",
+  "random",
+  "random"
+ ],
+ "detection": {
+  "fired": [
+   "drift",
+   "error_slices",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": null,
+  "located": true,
+  "row_recall": 1.0,
+  "row_precision": 0.9687175941928794
+ },
+ "changelog": [
+  "oversample small classes in train to half the median class size",
+  "weight the loss by inverse class frequency (train)"
+ ],
+ "run_dir": "runs/bench/random/43/u1-year-in-two-digits-50"
+}

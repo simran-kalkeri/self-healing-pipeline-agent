@@ -1,0 +1,49 @@
+{
+ "scenario": "F2 corrupt images 25%",
+ "fault": "F2",
+ "group": "seen",
+ "policy": "llm",
+ "seed": 43,
+ "test_broken": 0.9492253855467364,
+ "test_after": 0.9476544004455774,
+ "crashed_before": false,
+ "stop": "ESCALATED",
+ "kept": [
+  "DROP_CORRUPT_IMAGES",
+  "MODALITY_DROPOUT_TRAINING"
+ ],
+ "tried": [
+  "DROP_CORRUPT_IMAGES",
+  "MODALITY_DROPOUT_TRAINING",
+  "DROP_CORRUPT_IMAGES"
+ ],
+ "steps": 3,
+ "incident": true,
+ "llm_calls": 6,
+ "tokens": 13688,
+ "seconds": 301.4,
+ "fallbacks": 1,
+ "decision_sources": [
+  "llm",
+  "llm",
+  "llm",
+  "fallback"
+ ],
+ "detection": {
+  "fired": [
+   "drift",
+   "image_quality",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.9109723461195361,
+  "row_precision": 0.9701691050731522
+ },
+ "changelog": [
+  "removed the image of 5203 train rows (corrupted); they train on text and tabular only",
+  "train the fusion MLP with modality dropout 0.25"
+ ],
+ "run_dir": "runs/bench/llm/43/f2-corrupt-images-25"
+}

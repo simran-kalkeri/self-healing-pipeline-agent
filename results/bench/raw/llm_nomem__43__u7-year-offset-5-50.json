@@ -1,0 +1,41 @@
+{
+ "scenario": "U7 year offset +5 50%",
+ "fault": "U7",
+ "group": "unseen",
+ "policy": "llm_nomem",
+ "seed": 43,
+ "test_broken": 0.9527442371091085,
+ "test_after": 0.9527442371091085,
+ "crashed_before": false,
+ "stop": "STAGNATION",
+ "kept": [],
+ "tried": [
+  "IMPORTANCE_REWEIGHT",
+  "IMPORTANCE_REWEIGHT",
+  "DROP_FEATURE"
+ ],
+ "steps": 3,
+ "incident": true,
+ "llm_calls": 5,
+ "tokens": 10327,
+ "seconds": 109.1,
+ "fallbacks": 0,
+ "decision_sources": [
+  "llm",
+  "llm",
+  "llm"
+ ],
+ "detection": {
+  "fired": [
+   "drift",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": null,
+  "located": true,
+  "row_recall": 0.25396966993755576,
+  "row_precision": 0.9971978984238179
+ },
+ "changelog": [],
+ "run_dir": "runs/bench/llm_nomem/43/u7-year-offset-5-50"
+}

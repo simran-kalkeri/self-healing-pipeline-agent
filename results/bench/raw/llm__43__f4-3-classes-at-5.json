@@ -1,0 +1,47 @@
+{
+ "scenario": "F4 3 classes at 5%",
+ "fault": "F4",
+ "group": "seen",
+ "policy": "llm",
+ "seed": 43,
+ "test_broken": 0.9405224447690692,
+ "test_after": 0.9425088964692446,
+ "crashed_before": false,
+ "stop": "ESCALATED",
+ "kept": [
+  "CLASS_WEIGHTS",
+  "CLASS_WEIGHTS"
+ ],
+ "tried": [
+  "CLASS_WEIGHTS",
+  "CLASS_WEIGHTS"
+ ],
+ "steps": 2,
+ "incident": true,
+ "llm_calls": 5,
+ "tokens": 11322,
+ "seconds": 144.2,
+ "fallbacks": 1,
+ "decision_sources": [
+  "llm",
+  "llm",
+  "fallback"
+ ],
+ "detection": {
+  "fired": [
+   "class_balance",
+   "error_slices",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.0,
+  "row_precision": null
+ },
+ "changelog": [
+  "weight the loss by inverse class frequency (train)",
+  "weight the loss by inverse class frequency (train)"
+ ],
+ "run_dir": "runs/bench/llm/43/f4-3-classes-at-5"
+}

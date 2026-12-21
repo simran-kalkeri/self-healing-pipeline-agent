@@ -19,6 +19,7 @@ import re
 import numpy as np
 import pandas as pd
 
+from shagent.agent.llm import RateLimited
 from shagent.agent.schemas import Decision
 from shagent.generic.conditions import describe, mask
 from shagent.generic.view import numeric_columns
@@ -43,20 +44,38 @@ class Tools:
         text_col: str,
         val_ids=None,
         val_wrong=None,
+        reference=None,
     ) -> None:
         self.view, self.items, self.id_col, self.text_col = view, items, id_col, text_col
+        self.ref = reference
         self.wrong = None
         if val_ids is not None:
             self.wrong = pd.Series(val_wrong, index=val_ids)
 
-    def _part(self, spec: dict | None) -> pd.DataFrame:
+    def _part(self, spec) -> pd.DataFrame:
+        if isinstance(spec, str):  # "train" -> {"split": "train"}
+            spec = {"split": spec}
         spec = spec or {}
         v = self.view
         if spec.get("split"):
             v = v[v["split"] == spec["split"]]
         return v[mask(v, spec.get("where"))]
 
-    def compare(self, column: str, a: dict | None = None, b: dict | None = None) -> dict:
+    def reference(self, column: str, split: str = "train") -> dict:
+        """The healthy reference profile of a view column (what it looked like before)."""
+        if self.ref is None:
+            return {"error": "no reference profile"}
+        r = self.ref.profile.get(split, {}).get(column)
+        if r is None:
+            return {"error": f"{column!r} is not in the reference"}
+        if r["type"] == "cat":
+            top = sorted(r["freq"].items(), key=lambda kv: -kv[1])[:12]
+            return {"values": {k: round(v, 3) for k, v in top}}
+        q = r.get("quantiles")
+        return {"quantiles": [round(float(x), 4) for x in q] if q else None,
+                "null": r.get("null")}  # fmt: skip
+
+    def compare(self, column: str, a=None, b=None, **_ignored) -> dict:
         out = {}
         for name, spec in (("a", a), ("b", b)):
             part = self._part(spec)
@@ -78,7 +97,7 @@ class Tools:
                 }
         return out
 
-    def error_rate(self, where=None) -> dict:
+    def error_rate(self, where=None, **_ignored) -> dict:
         if self.wrong is None:
             return {"error": "no trained model"}
         val = self.view[self.view["split"] == "val"]
@@ -95,11 +114,11 @@ class Tools:
             },
         }
 
-    def value_counts(self, column: str, split: str = "train", where=None) -> dict:
+    def value_counts(self, column: str, split: str = "train", where=None, **_ignored) -> dict:
         part = self._part({"split": split, "where": where})
         return part[column].value_counts().head(12).to_dict()
 
-    def crosstab(self, column: str, split: str = "train", where=None) -> dict:
+    def crosstab(self, column: str, split: str = "train", where=None, **_ignored) -> dict:
         part = self._part({"split": split, "where": where})
         tab = pd.crosstab(part[column], part["label"], normalize="index")
         out = {}
@@ -108,7 +127,7 @@ class Tools:
             out[str(value)] = {k: round(float(x), 3) for k, x in row.items()}
         return out
 
-    def sample_rows(self, where=None, split: str = "train", n: int = 5) -> list[dict]:
+    def sample_rows(self, where=None, split: str = "train", n: int = 5, **_ignored) -> list:
         part = self._part({"split": split, "where": where})
         pick = part.sample(min(n, 5, len(part)), random_state=0) if len(part) else part
         text = self.items.set_index(self.id_col)[self.text_col]
@@ -131,6 +150,7 @@ class Tools:
             "value_counts": self.value_counts,
             "crosstab": self.crosstab,
             "sample_rows": self.sample_rows,
+            "reference": self.reference,
         }.get(tool)
         if fn is None:
             return {"error": f"unknown tool {tool!r}"}
@@ -146,7 +166,10 @@ TOOLS_DOC = """Read-only test tools (conditions: {"column": c, "op": "==|!=|<|<=
 - error_rate(where): val error rate of the current model inside vs outside a condition
 - value_counts(column, split, where)
 - crosstab(column, split, where): label shares per value of a column
-- sample_rows(where, split, n<=5): example rows (text + view columns)"""
+- sample_rows(where, split, n<=5): example rows (text + view columns)
+- reference(column, split): the column in the healthy reference profile (values or quantiles)
+Example: {"tool": "value_counts", "args": {"column": "gender", "split": "train",
+"where": {"column": "label", "op": "in", "value": ["Shirts"]}}}"""
 
 ROUND1 = """You investigate a problem in an ML dataset that no known diagnostic explains. \
 You see fault-agnostic signals: changes vs a healthy reference profile and slices where \
@@ -171,6 +194,11 @@ the raw rows (all dataset columns) and must return the same rows and columns. Im
 defines transform(img) -> img (PIL). Allowed imports: pandas, numpy, re, math, datetime, \
 PIL. No file, network or system access. Only touch what the evidence supports; never \
 change the label column unless the evidence is about labels.
+  Mitigations (reweighting, class weights, resampling) suit a real change in which data \
+was sampled; they cannot fix values that were corrupted or re-encoded. When the tests \
+show corrupted values and the correct ones can be recovered from the rows themselves, \
+write a GENERATED_REPAIR that restores them; when they cannot be recovered, prefer an \
+existing action that removes their influence, or ESCALATE.
 - ESCALATE when no hypothesis survived or the signal cannot be fixed from the data \
 (e.g. information that is truly gone).
 
@@ -210,6 +238,19 @@ def investigate(
         }
         for n, f in unknown.items()
     }
+    if getattr(tools, "ref", None) is not None:
+        cols = []
+        for f in unknown.values():
+            for sig in f.evidence.get("signals", []):
+                if sig.get("column") and sig["column"] not in cols:
+                    cols.append(sig["column"])
+        context["reference_vs_now"] = {
+            c: {"reference": tools.reference(c), "now_train": tools.run(
+                {"tool": "value_counts" if c not in numeric_columns(tools.view) else "compare",
+                 "args": {"column": c, "split": "train"} if c not in numeric_columns(tools.view)
+                 else {"column": c, "a": "train", "b": "val"}})}
+            for c in cols[:4]
+        }  # fmt: skip
     flagged = next((f.rows for f in unknown.values() if f.rows), [])
     samples = (
         tools.sample_rows({"column": "id", "op": "in", "value": flagged[:200]}, None)
@@ -228,8 +269,10 @@ def investigate(
     try:
         h = ask(ROUND1.format(tools=TOOLS_DOC), user1)
         hyps = h.get("hypotheses", [])[:3]
+    except RateLimited:
+        raise
     except Exception as exc:
-        record["error"] = f"round 1 failed: {type(exc).__name__}"
+        record["error"] = f"round 1 failed: {type(exc).__name__}: {str(exc)[:300]}"
         return _escalate("investigation failed (no valid hypotheses)", record), record
     for hyp in hyps:
         hyp["result"] = tools.run(hyp.get("test", {}))
@@ -259,8 +302,10 @@ def investigate(
             source="llm",
             target=(d.get("params") or {}).get("target") or next(iter(unknown), None),
         )
+    except RateLimited:
+        raise
     except Exception as exc:
-        record["error"] = f"round 2 failed: {type(exc).__name__}"
+        record["error"] = f"round 2 failed: {type(exc).__name__}: {str(exc)[:300]}"
         return _escalate("investigation failed (no valid decision)", record), record
     if decision.action == "GENERATED_REPAIR":
         w = decision.params.get("where")

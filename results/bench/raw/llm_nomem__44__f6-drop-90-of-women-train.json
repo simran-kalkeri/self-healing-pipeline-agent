@@ -1,0 +1,49 @@
+{
+ "scenario": "F6 drop 90% of women (train)",
+ "fault": "F6",
+ "group": "seen",
+ "policy": "llm_nomem",
+ "seed": 44,
+ "test_broken": 0.938389142975901,
+ "test_after": 0.9356205850960049,
+ "crashed_before": false,
+ "stop": "STAGNATION",
+ "kept": [
+  "CLASS_WEIGHTS"
+ ],
+ "tried": [
+  "CLASS_WEIGHTS",
+  "IMPORTANCE_REWEIGHT",
+  "IMPORTANCE_REWEIGHT",
+  "GENERATED_REPAIR"
+ ],
+ "steps": 4,
+ "incident": true,
+ "llm_calls": 6,
+ "tokens": 18367,
+ "seconds": 161.1,
+ "fallbacks": 0,
+ "decision_sources": [
+  "llm",
+  "llm",
+  "llm",
+  "llm"
+ ],
+ "detection": {
+  "fired": [
+   "class_balance",
+   "drift",
+   "error_slices",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.0,
+  "row_precision": null
+ },
+ "changelog": [
+  "weight the loss by inverse class frequency (train)"
+ ],
+ "run_dir": "runs/bench/llm_nomem/44/f6-drop-90-of-women-train"
+}

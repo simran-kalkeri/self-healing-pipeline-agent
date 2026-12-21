@@ -1,0 +1,46 @@
+{
+ "scenario": "F8 leaked usage codes",
+ "fault": "F8",
+ "group": "seen",
+ "policy": "llm_nomem",
+ "seed": 44,
+ "test_broken": 0.93093109154325,
+ "test_after": 0.9393053111177107,
+ "crashed_before": false,
+ "stop": "ESCALATED",
+ "kept": [
+  "DROP_FEATURE"
+ ],
+ "tried": [
+  "DROP_FEATURE",
+  "RELABEL_OR_DROP_NOISY"
+ ],
+ "steps": 2,
+ "incident": true,
+ "llm_calls": 5,
+ "tokens": 2388,
+ "seconds": 118.2,
+ "fallbacks": 1,
+ "decision_sources": [
+  "llm",
+  "llm",
+  "fallback"
+ ],
+ "detection": {
+  "fired": [
+   "drift",
+   "error_slices",
+   "profile_shift",
+   "shortcut"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 1.0,
+  "row_precision": 1.0
+ },
+ "changelog": [
+  "dropped feature 'usage'"
+ ],
+ "run_dir": "runs/bench/llm_nomem/44/f8-leaked-usage-codes"
+}

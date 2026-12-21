@@ -1,0 +1,40 @@
+{
+ "scenario": "F7 column renamed",
+ "fault": "F7",
+ "group": "seen",
+ "policy": "random",
+ "seed": 43,
+ "test_broken": null,
+ "test_after": null,
+ "crashed_before": true,
+ "stop": "STAGNATION",
+ "kept": [],
+ "tried": [
+  "MODALITY_DROPOUT_TRAINING",
+  "RESAMPLE_TRAIN_ONLY",
+  "DROP_FEATURE"
+ ],
+ "steps": 3,
+ "incident": true,
+ "llm_calls": 0,
+ "tokens": 0,
+ "seconds": 4.9,
+ "fallbacks": 0,
+ "decision_sources": [
+  "random",
+  "random",
+  "random"
+ ],
+ "detection": {
+  "fired": [
+   "schema_check"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.0,
+  "row_precision": null
+ },
+ "changelog": [],
+ "run_dir": "runs/bench/random/43/f7-column-renamed"
+}

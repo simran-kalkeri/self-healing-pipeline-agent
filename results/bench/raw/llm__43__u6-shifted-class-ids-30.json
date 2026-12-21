@@ -1,0 +1,44 @@
+{
+ "scenario": "U6 shifted class ids 30%",
+ "fault": "U6",
+ "group": "unseen",
+ "policy": "llm",
+ "seed": 43,
+ "test_broken": 0.8584217650721178,
+ "test_after": 0.913081660452534,
+ "crashed_before": false,
+ "stop": "ESCALATED",
+ "kept": [
+  "RELABEL_OR_DROP_NOISY"
+ ],
+ "tried": [
+  "RELABEL_OR_DROP_NOISY"
+ ],
+ "steps": 1,
+ "incident": true,
+ "llm_calls": 3,
+ "tokens": 5428,
+ "seconds": 100.9,
+ "fallbacks": 1,
+ "decision_sources": [
+  "llm",
+  "fallback"
+ ],
+ "detection": {
+  "fired": [
+   "error_slices",
+   "label_issues",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": null,
+  "located": true,
+  "row_recall": 0.28263455248290215,
+  "row_precision": 0.7208949563898369
+ },
+ "changelog": [
+  "relabelled 3486 train rows (out-of-fold confidence >= 0.60)",
+  "dropped 2826 low-confidence suspects"
+ ],
+ "run_dir": "runs/bench/llm/43/u6-shifted-class-ids-30"
+}

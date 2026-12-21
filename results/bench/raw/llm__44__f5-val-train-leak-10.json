@@ -1,0 +1,45 @@
+{
+ "scenario": "F5 val->train leak 10%",
+ "fault": "F5",
+ "group": "seen",
+ "policy": "llm",
+ "seed": 44,
+ "test_broken": 0.9552182562325515,
+ "test_after": 0.9520725379583223,
+ "crashed_before": false,
+ "stop": "HEALTHY",
+ "kept": [
+  "DEDUPLICATE",
+  "CLASS_WEIGHTS"
+ ],
+ "tried": [
+  "DEDUPLICATE",
+  "CLASS_WEIGHTS"
+ ],
+ "steps": 2,
+ "incident": false,
+ "llm_calls": 3,
+ "tokens": 9275,
+ "seconds": 196.5,
+ "fallbacks": 0,
+ "decision_sources": [
+  "llm",
+  "llm"
+ ],
+ "detection": {
+  "fired": [
+   "error_slices",
+   "leakage"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.9502688172043011,
+  "row_precision": 1.0
+ },
+ "changelog": [
+  "removed 707 train rows that duplicate val rows",
+  "weight the loss by inverse class frequency (train)"
+ ],
+ "run_dir": "runs/bench/llm/44/f5-val-train-leak-10"
+}

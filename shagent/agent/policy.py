@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from shagent.agent.llm import LLMClient
+from shagent.agent.llm import LLMClient, RateLimited
 from shagent.agent.memory import Memory
 from shagent.agent.schemas import Budget, Decision, DiagnosticReport, StepRecord
 from shagent.repairs.actions import ACTIONS
@@ -294,6 +294,10 @@ class LLMPolicy:
     def _validate(self, d: Decision, obs: Observation) -> str | None:
         if d.action not in ACTIONS:
             return f"unknown action {d.action!r}"
+        if d.action == "GENERATED_REPAIR" and not (
+            d.params.get("code") or d.params.get("skill_id")
+        ):
+            return "GENERATED_REPAIR needs code (or a skill_id); use an existing action"
         if d.action in obs.memory.ineffective:
             return f"{d.action} is ineffective in this run"
         if d.target and d.target not in PRIORITY:
@@ -357,9 +361,13 @@ class LLMPolicy:
                 obs.raw_columns,
                 obs.trace,
             )
+        except RateLimited:  # a benchmark must not silently become a rules run
+            raise
         except Exception as exc:  # outage during the investigation
-            d, record = None, {"error": f"{type(exc).__name__}"}
+            d, record = None, {"error": f"{type(exc).__name__}: {str(exc)[:300]}"}
         self.investigations.append(record)
+        if record.get("error") and obs.trace:
+            obs.trace("investigate", obs.step, f"investigation failed: {record['error']}")
         error = "investigation failed" if d is None else self._validate(d, obs)
         if error is None:
             return self._guardrail(d, obs)
@@ -380,6 +388,8 @@ class LLMPolicy:
             msg = user if error is None else f"{user}\n\nYour previous answer was invalid: {error}"
             try:
                 text, tokens = self.client.complete(system, msg)
+            except RateLimited:
+                raise
             except Exception as exc:  # outage / timeout -> rules
                 error = f"LLM call failed: {type(exc).__name__}"
                 break

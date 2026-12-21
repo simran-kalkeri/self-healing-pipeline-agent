@@ -1,0 +1,47 @@
+{
+ "scenario": "F4 3 classes at 5%",
+ "fault": "F4",
+ "group": "seen",
+ "policy": "llm_nomem",
+ "seed": 44,
+ "test_broken": 0.9352701798474901,
+ "test_after": 0.9386405767376527,
+ "crashed_before": false,
+ "stop": "ESCALATED",
+ "kept": [
+  "RESAMPLE_TRAIN_ONLY"
+ ],
+ "tried": [
+  "RESAMPLE_TRAIN_ONLY",
+  "CLASS_WEIGHTS",
+  "GENERATED_REPAIR"
+ ],
+ "steps": 3,
+ "incident": true,
+ "llm_calls": 7,
+ "tokens": 12855,
+ "seconds": 168.1,
+ "fallbacks": 1,
+ "decision_sources": [
+  "llm",
+  "llm",
+  "llm",
+  "fallback"
+ ],
+ "detection": {
+  "fired": [
+   "class_balance",
+   "error_slices",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.0,
+  "row_precision": null
+ },
+ "changelog": [
+  "oversample small classes in train to half the median class size"
+ ],
+ "run_dir": "runs/bench/llm_nomem/44/f4-3-classes-at-5"
+}

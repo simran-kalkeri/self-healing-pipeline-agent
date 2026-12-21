@@ -1,0 +1,41 @@
+{
+ "scenario": "U2 baseColour/season swapped 50%",
+ "fault": "U2",
+ "group": "unseen",
+ "policy": "random",
+ "seed": 44,
+ "test_broken": 0.9533676327731446,
+ "test_after": 0.9533676327731446,
+ "crashed_before": false,
+ "stop": "STAGNATION",
+ "kept": [],
+ "tried": [
+  "RESAMPLE_TRAIN_ONLY",
+  "DEDUPLICATE",
+  "SWITCH_MODEL"
+ ],
+ "steps": 3,
+ "incident": true,
+ "llm_calls": 0,
+ "tokens": 0,
+ "seconds": 169.9,
+ "fallbacks": 0,
+ "decision_sources": [
+  "random",
+  "random",
+  "random"
+ ],
+ "detection": {
+  "fired": [
+   "drift",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": null,
+  "located": true,
+  "row_recall": 1.0,
+  "row_precision": 1.0
+ },
+ "changelog": [],
+ "run_dir": "runs/bench/random/44/u2-basecolour-season-swapped-50"
+}

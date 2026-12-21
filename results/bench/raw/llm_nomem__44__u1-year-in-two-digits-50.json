@@ -1,0 +1,48 @@
+{
+ "scenario": "U1 year in two digits 50%",
+ "fault": "U1",
+ "group": "unseen",
+ "policy": "llm_nomem",
+ "seed": 44,
+ "test_broken": 0.9510139817050106,
+ "test_after": 0.946288353069703,
+ "crashed_before": false,
+ "stop": "POLICY_STOP (LLM stopped with open findings)",
+ "kept": [
+  "RELABEL_OR_DROP_NOISY"
+ ],
+ "tried": [
+  "RELABEL_OR_DROP_NOISY",
+  "IMPORTANCE_REWEIGHT",
+  "IMPORTANCE_REWEIGHT"
+ ],
+ "steps": 3,
+ "incident": true,
+ "llm_calls": 6,
+ "tokens": 12532,
+ "seconds": 108.1,
+ "fallbacks": 0,
+ "decision_sources": [
+  "llm",
+  "llm",
+  "llm",
+  "llm"
+ ],
+ "detection": {
+  "fired": [
+   "drift",
+   "error_slices",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": null,
+  "located": true,
+  "row_recall": 1.0,
+  "row_precision": 0.9853212621956579
+ },
+ "changelog": [
+  "relabelled 239 train rows (out-of-fold confidence >= 0.60)",
+  "dropped 87 low-confidence suspects"
+ ],
+ "run_dir": "runs/bench/llm_nomem/44/u1-year-in-two-digits-50"
+}

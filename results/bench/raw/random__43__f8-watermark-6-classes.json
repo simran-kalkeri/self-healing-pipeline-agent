@@ -1,0 +1,54 @@
+{
+ "scenario": "F8 watermark 6 classes",
+ "fault": "F8",
+ "group": "seen",
+ "policy": "random",
+ "seed": 43,
+ "test_broken": 0.942032233854064,
+ "test_after": 0.9466335591268672,
+ "crashed_before": false,
+ "stop": "MAX_STEPS",
+ "kept": [
+  "DROP_FEATURE",
+  "CLASS_WEIGHTS"
+ ],
+ "tried": [
+  "MODALITY_DROPOUT_TRAINING",
+  "RESAMPLE_TRAIN_ONLY",
+  "DROP_FEATURE",
+  "REPAIR_SCHEMA",
+  "CLASS_WEIGHTS",
+  "REPAIR_SCHEMA"
+ ],
+ "steps": 6,
+ "incident": true,
+ "llm_calls": 0,
+ "tokens": 0,
+ "seconds": 263.7,
+ "fallbacks": 0,
+ "decision_sources": [
+  "random",
+  "random",
+  "random",
+  "random",
+  "random",
+  "random"
+ ],
+ "detection": {
+  "fired": [
+   "error_slices",
+   "profile_shift",
+   "shortcut"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 1.0,
+  "row_precision": 0.9961259079903148
+ },
+ "changelog": [
+  "painted out the corner stamp on 2065 train images (background colour); the rest of each photo is kept",
+  "weight the loss by inverse class frequency (train)"
+ ],
+ "run_dir": "runs/bench/random/43/f8-watermark-6-classes"
+}

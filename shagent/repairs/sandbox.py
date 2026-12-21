@@ -63,6 +63,27 @@ FORBIDDEN_NAMES = {
 ENTRY = {"table": "repair", "image": "transform"}
 TIMEOUT = 120
 
+# Libraries re-export file, process and import helpers (np.load, pd.io.common.os, ...), so
+# these names are refused as attributes, imported names and method-name strings.
+DENIED_ATTRS = {
+    # modules reachable through a library
+    "os", "sys", "io", "subprocess", "shutil", "pathlib", "importlib", "builtins", "ctypes",
+    "ctypeslib", "socket", "urllib", "pickle", "tempfile", "glob", "core", "common", "compat",
+    "lib", "util", "testing", "f2py", "distutils",
+    # file access and dynamic evaluation
+    "open", "load", "loads", "loadtxt", "genfromtxt", "fromfile", "tofile", "memmap",
+    "DataSource", "save", "savez", "savez_compressed", "savetxt", "dump", "dumps", "system",
+    "popen", "remove", "unlink", "eval", "exec", "query", "ExcelFile", "ExcelWriter",
+    "HDFStore",
+    "to_csv", "to_parquet", "to_pickle", "to_json", "to_excel", "to_hdf", "to_sql", "to_feather",
+    "to_orc", "to_stata", "to_xml", "to_html", "to_latex", "to_markdown", "to_clipboard",
+    "to_gbq", "to_iceberg", "to_string",
+}  # fmt: skip
+
+
+def _denied(name: str) -> bool:
+    return name in DENIED_ATTRS or name.startswith(("_", "read_"))
+
 
 class SandboxError(Exception):
     pass
@@ -87,22 +108,23 @@ def check_code(code: str, kind: str) -> None:
                 else [node.module or ""]
             )
             for n in names:
-                if n not in ALLOWED_MODULES and n.split(".")[0] not in {"numpy", "pandas"}:
+                if n not in ALLOWED_MODULES:
                     raise SandboxError(f"import of {n!r} is not allowed")
+            if isinstance(node, ast.ImportFrom):
+                for a in node.names:
+                    if a.name == "*" or _denied(a.name):
+                        raise SandboxError(f"import of {a.name!r} is not allowed")
         elif isinstance(node, ast.Name) and node.id in FORBIDDEN_NAMES:
             raise SandboxError(f"use of {node.id!r} is not allowed")
-        elif isinstance(node, ast.Attribute) and node.attr.startswith("_"):
+        elif isinstance(node, ast.Attribute) and _denied(node.attr):
             raise SandboxError(f"access to {node.attr!r} is not allowed")
-        elif isinstance(node, ast.Attribute) and node.attr in {
-            "to_csv",
-            "to_parquet",
-            "to_pickle",
-            "save",
-            "read_csv",
-            "read_parquet",
-            "system",
-        }:
-            raise SandboxError(f"file or system access ({node.attr}) is not allowed")
+        elif (  # df.apply("to_csv", ...) calls a method by name
+            isinstance(node, ast.Constant)
+            and isinstance(node.value, str)
+            and node.value.startswith(("to_", "read_"))
+            and _denied(node.value)
+        ):
+            raise SandboxError(f"access to {node.value!r} is not allowed")
         elif isinstance(node, ast.FunctionDef):
             funcs.append(node.name)
     for node in tree.body:

@@ -65,6 +65,7 @@ class State(TypedDict, total=False):
     findings: dict[str, Finding]
     trained: Trained
     initial: Trained
+    initial_findings: dict  # what the first diagnosis found (for detection scoring)
     report: DiagnosticReport
     prev: dict | None  # bundle of the version before the last repair (for rollback)
     pending: dict | None  # the last repair, judged by the next ``record``
@@ -153,6 +154,11 @@ class Agent:
                 "error_slices", s["step"], f.summary if f.fired else "", evidence=f.evidence
             )
             out["findings"] = findings
+        if "initial" not in s:
+            out["initial_findings"] = {
+                n: {"fired": f.fired, "columns": list(f.columns), "rows": list(f.rows)}
+                for n, f in findings.items()
+            }
         out["report"] = self._report(s["step"], v, findings, trained)
         return out
 
@@ -354,6 +360,7 @@ class Agent:
                 "test_accuracy": test1["accuracy"] if test1 else None,
             },
             "kept_actions": [h.action for h in kept],
+            "initial_findings": s.get("initial_findings", {}),
             "changelog": v.changelog,
             "config": v.config.model_dump(),
             "train_rows_dropped": v.rows_dropped(),
@@ -401,6 +408,7 @@ class Agent:
                 v.contract.modalities["text"].column,
                 trained.val_ids,
                 wrong,
+                reference=self.reference,
             )
         return Observation(
             s["report"],

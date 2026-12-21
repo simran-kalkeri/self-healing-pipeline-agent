@@ -1,0 +1,52 @@
+{
+ "scenario": "U4 one class's titles in Spanish",
+ "fault": "U4",
+ "group": "unseen",
+ "policy": "random",
+ "seed": 43,
+ "test_broken": 0.9337190380846471,
+ "test_after": 0.9423747178089881,
+ "crashed_before": false,
+ "stop": "STAGNATION",
+ "kept": [
+  "MODALITY_DROPOUT_TRAINING",
+  "RESAMPLE_TRAIN_ONLY"
+ ],
+ "tried": [
+  "MODALITY_DROPOUT_TRAINING",
+  "RESAMPLE_TRAIN_ONLY",
+  "DROP_FEATURE",
+  "REPAIR_SCHEMA",
+  "CLASS_WEIGHTS"
+ ],
+ "steps": 5,
+ "incident": true,
+ "llm_calls": 0,
+ "tokens": 0,
+ "seconds": 208.2,
+ "fallbacks": 0,
+ "decision_sources": [
+  "random",
+  "random",
+  "random",
+  "random",
+  "random"
+ ],
+ "detection": {
+  "fired": [
+   "drift",
+   "error_slices",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": null,
+  "located": true,
+  "row_recall": 0.8232227488151659,
+  "row_precision": 0.6458449525934189
+ },
+ "changelog": [
+  "train the fusion MLP with modality dropout 0.25",
+  "oversample small classes in train to half the median class size"
+ ],
+ "run_dir": "runs/bench/random/43/u4-one-class-s-titles-in-spanish"
+}

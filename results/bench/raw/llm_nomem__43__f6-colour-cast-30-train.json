@@ -1,0 +1,40 @@
+{
+ "scenario": "F6 colour cast 30% (train)",
+ "fault": "F6",
+ "group": "seen",
+ "policy": "llm_nomem",
+ "seed": 43,
+ "test_broken": 0.9521917824489609,
+ "test_after": 0.9521917824489609,
+ "crashed_before": false,
+ "stop": "ESCALATED",
+ "kept": [],
+ "tried": [
+  "IMPORTANCE_REWEIGHT",
+  "IMPORTANCE_REWEIGHT"
+ ],
+ "steps": 2,
+ "incident": true,
+ "llm_calls": 4,
+ "tokens": 9881,
+ "seconds": 255.4,
+ "fallbacks": 1,
+ "decision_sources": [
+  "llm",
+  "llm",
+  "fallback"
+ ],
+ "detection": {
+  "fired": [
+   "drift",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.5938150460898007,
+  "row_precision": 1.0
+ },
+ "changelog": [],
+ "run_dir": "runs/bench/llm_nomem/43/f6-colour-cast-30-train"
+}

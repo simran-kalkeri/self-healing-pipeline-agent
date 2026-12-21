@@ -1,0 +1,48 @@
+{
+ "scenario": "U7 year offset +5 50%",
+ "fault": "U7",
+ "group": "unseen",
+ "policy": "random",
+ "seed": 44,
+ "test_broken": 0.9540063169576503,
+ "test_after": 0.948290911983579,
+ "crashed_before": false,
+ "stop": "STAGNATION",
+ "kept": [
+  "RESAMPLE_TRAIN_ONLY"
+ ],
+ "tried": [
+  "RESAMPLE_TRAIN_ONLY",
+  "DEDUPLICATE",
+  "SWITCH_MODEL",
+  "RELABEL_OR_DROP_NOISY"
+ ],
+ "steps": 4,
+ "incident": true,
+ "llm_calls": 0,
+ "tokens": 0,
+ "seconds": 189.8,
+ "fallbacks": 0,
+ "decision_sources": [
+  "random",
+  "random",
+  "random",
+  "random"
+ ],
+ "detection": {
+  "fired": [
+   "drift",
+   "error_slices",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": null,
+  "located": true,
+  "row_recall": 0.2512934879571811,
+  "row_precision": 0.8864065449968533
+ },
+ "changelog": [
+  "oversample small classes in train to half the median class size"
+ ],
+ "run_dir": "runs/bench/random/44/u7-year-offset-5-50"
+}

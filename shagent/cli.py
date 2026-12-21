@@ -186,6 +186,34 @@ def cmd_bench_unknown(args) -> None:
     )
 
 
+def cmd_bench(args) -> None:
+    from shagent.benchmark import report, run_benchmark
+    from shagent.generic.reference import Reference
+    from shagent.unknown_bench import REFERENCE_DIR
+
+    ds, contract, classes = _dataset()
+    if not (REFERENCE_DIR / "reference.json").is_file():
+        raise SystemExit("no reference profile: run `python -m shagent.cli profile` first")
+    run_benchmark(
+        ds,
+        contract,
+        classes,
+        lambda d: _embeddings(d.items, args.batch_size, d.base_dir),
+        Reference.load(REFERENCE_DIR),
+        policies=args.policies,
+        seeds=args.seeds,
+        only=args.only,
+        max_steps=args.max_steps,
+    )
+    report()
+
+
+def cmd_bench_report(args) -> None:
+    from shagent.benchmark import report
+
+    report()
+
+
 def cmd_all(args) -> None:
     for step in (cmd_download, cmd_prepare, cmd_split, cmd_embed, cmd_baseline):
         step(args)
@@ -205,6 +233,8 @@ def main(argv: list[str] | None = None) -> None:
         ("heal", cmd_heal),
         ("profile", cmd_profile),
         ("bench-unknown", cmd_bench_unknown),
+        ("bench", cmd_bench),
+        ("bench-report", cmd_bench_report),
     ]:
         p = sub.add_parser(name)
         p.set_defaults(func=fn)
@@ -215,6 +245,13 @@ def main(argv: list[str] | None = None) -> None:
         p.add_argument("--no-train", action="store_true", help="bench-detect: detection only")
         p.add_argument("--policy", default="rules", choices=["rules", "llm", "random"])
         p.add_argument("--max-steps", type=int, default=6, help="heal: repair steps per run")
+        p.add_argument(
+            "--policies",
+            nargs="+",
+            default=["random", "rules", "llm_nomem", "llm"],
+            choices=["random", "rules", "llm_nomem", "llm"],
+            help="bench: policies to run",
+        )
     args = parser.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):  # Windows consoles: never die on a symbol
         stream.reconfigure(errors="replace")

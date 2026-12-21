@@ -95,6 +95,14 @@ def test_reference_round_trips(world, reference, tmp_path):
         "import subprocess\ndef repair(df):\n    return df",
         "def repair(df):\n    df.to_csv('leak.csv')\n    return df",
         "def something_else(df):\n    return df",
+        "import numpy as np\ndef repair(df):\n    np.load('x.npy')\n    return df",
+        "import pandas as pd\ndef repair(df):\n    pd.io.common.os.remove('x')\n    return df",
+        "import pandas as pd\ndef repair(df):\n    return pd.read_json('x')",
+        "from pandas.io.common import os\ndef repair(df):\n    return df",
+        "from numpy import load\ndef repair(df):\n    return df",
+        "from PIL import Image\ndef repair(df):\n    Image.open('x')\n    return df",
+        "import re\ndef repair(df):\n    re.enum.sys.exit()\n    return df",
+        "def repair(df):\n    df.apply('to_json', args=('leak',))\n    return df",
     ],
 )
 def test_sandbox_rejects_unsafe_code(code):

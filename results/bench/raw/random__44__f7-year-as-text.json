@@ -1,0 +1,46 @@
+{
+ "scenario": "F7 year as text",
+ "fault": "F7",
+ "group": "seen",
+ "policy": "random",
+ "seed": 44,
+ "test_broken": 0.9534749395269665,
+ "test_after": 0.9518399953848391,
+ "crashed_before": false,
+ "stop": "STAGNATION",
+ "kept": [
+  "RESAMPLE_TRAIN_ONLY"
+ ],
+ "tried": [
+  "RESAMPLE_TRAIN_ONLY",
+  "DEDUPLICATE",
+  "SWITCH_MODEL",
+  "RELABEL_OR_DROP_NOISY"
+ ],
+ "steps": 4,
+ "incident": true,
+ "llm_calls": 0,
+ "tokens": 0,
+ "seconds": 100.9,
+ "fallbacks": 0,
+ "decision_sources": [
+  "random",
+  "random",
+  "random",
+  "random"
+ ],
+ "detection": {
+  "fired": [
+   "schema_check"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.0,
+  "row_precision": null
+ },
+ "changelog": [
+  "oversample small classes in train to half the median class size"
+ ],
+ "run_dir": "runs/bench/random/44/f7-year-as-text"
+}

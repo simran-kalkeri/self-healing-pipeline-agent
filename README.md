@@ -24,6 +24,7 @@ See [BUILD_PLAN.md](BUILD_PLAN.md) for the full design. The previous tabular-onl
   - [Week 2: fault bench and diagnostics](#week-2-fault-bench-and-diagnostics)
   - [Week 3: the agent](#week-3-the-agent)
   - [Week 4: faults the agent has no tool for](#week-4-faults-the-agent-has-no-tool-for)
+  - [Week 5: the benchmark](#week-5-the-benchmark)
 - [Demo / Screenshots](#demo--screenshots)
 - [Tech Stack](#tech-stack)
 - [Project Structure](#project-structure)
@@ -45,9 +46,10 @@ See [BUILD_PLAN.md](BUILD_PLAN.md) for the full design. The previous tabular-onl
 
 - A real multimodal benchmark: 37,390 fashion products (image + masked title + tabular attributes), with group-aware, hash-locked splits and a late-fusion MLP that reaches **0.953 test macro-F1**.
 - **8 fault families (F1–F8)** injected with ground truth, and **8 diagnostic tools** that catch all **13 fault scenarios** with no false alarms on clean data.
-- A **LangGraph repair loop** with 12 typed repair actions, exact rollback, budgets and traces. It recovers **46% of lost F1 on average** across the six damaging faults and restores a crashed pipeline.
+- A **LangGraph repair loop** with 12 typed repair actions, exact rollback, budgets and traces. It restores a crashed pipeline and, on the six damaging known faults, the rule policy wins back **23% of the lost F1** over 3 seeds (46% on average in the first single-seed run).
 - A **fault-agnostic layer** (reference profile, `profile_shift`, `error_slices`) that notices and locates faults no tool was written for. When it finds one, the LLM investigates, writes a sandboxed repair, saves a reusable skill, or escalates with an incident report.
-- Rule, LLM (Groq) and random policies, so the benchmark compares them fairly.
+- A **264-run benchmark** with 8 held-out faults: every fault is located, but the LLM, rule and random policies are not separable on test F1. See [Week 5](#week-5-the-benchmark).
+- Rule, LLM (Groq or self-hosted) and random policies, so the benchmark compares them fairly.
 
 ### Status
 
@@ -57,8 +59,8 @@ See [BUILD_PLAN.md](BUILD_PLAN.md) for the full design. The previous tabular-onl
 | 2 | Fault bench (F1–F8) + diagnostics, measured on the real data | ✅ done |
 | 3 | Agent core (LangGraph loop, repairs, rollback, budget, traces) | ✅ done |
 | 4 | Unseen faults (profile diff, error slices, generated repairs, skills, escalation) | ✅ done |
-| 5 | Full benchmark: held-out faults U1–U8, rules vs LLM vs random, ablations | next |
-| 6–8 | Uploads, production service | planned |
+| 5 | Full benchmark: held-out faults U1–U8, rules vs LLM vs random, memory ablation | ✅ done |
+| 6–8 | Uploads, production service | next |
 
 ### Week 1: foundation
 
@@ -157,7 +159,7 @@ contract_check ─┬─> diagnose ─> train_eval ─> record ─> validate ─
   - Mitigations (class weights, reweighting, modality dropout) leave the finding firing. They count as success when val F1 does not drop, and the finding is then marked handled.
 - **Policies** ([`shagent/agent/policy.py`](shagent/agent/policy.py)):
   - `RulePolicy`: a fixed priority order (schema → leakage → missing modality → image quality → shortcut → labels → drift → balance) and a playbook of actions per finding. This is the baseline the LLM must beat.
-  - `LLMPolicy`: reads only the compact `DiagnosticReport` JSON, the step history and the action scores, and returns a Pydantic `Decision` (diagnosis, cited evidence, action, params, confidence). An invalid answer is retried once with the error, and then the rules take over. A guardrail forces the schema fix first, and responses are cached by prompt hash. It uses Groq (`llama-3.3-70b-versatile`, temperature 0) via `GROQ_API_KEY`.
+  - `LLMPolicy`: reads only the compact `DiagnosticReport` JSON, the step history and the action scores, and returns a Pydantic `Decision` (diagnosis, cited evidence, action, params, confidence). An invalid answer is retried once with the error, and then the rules take over. A guardrail forces the schema fix first, and responses are cached by prompt hash. It uses Groq (`openai/gpt-oss-120b` by default, or any OpenAI-compatible server, temperature 0) via `GROQ_API_KEY`.
   - `RandomPolicy`: a random valid action per step (benchmark baseline).
 - **Stop conditions:** `HEALTHY` (no open findings), `NOTHING_LEFT` (every known repair tried), `STAGNATION` (3 steps without success), `POLICY_STOP`, `MAX_STEPS`, and LLM-call / token / wall-time budgets.
 - **Traces:** each node writes a line to `runs/<id>/trace.jsonl`, and each run writes `report.json` and `report.md`. The locked test split is scored once, at the end, for the initial and the final version.
@@ -202,7 +204,7 @@ The eight diagnostics only find the faults they were written for. Week 4 adds a 
   - The LLM proposes 1–3 hypotheses, each with a test. The tests use read-only tools (`compare`, `error_rate`, `value_counts`, `crosstab`, `sample_rows`) with values scrubbed of PII, and they are run.
   - The LLM reads the results and returns a verdict per hypothesis, a diagnosis and an action: `GENERATED_REPAIR` or `ESCALATE`.
 - **Generated repairs in a sandbox** ([`shagent/repairs/sandbox.py`](shagent/repairs/sandbox.py), [`generated.py`](shagent/repairs/generated.py)):
-  - The code is checked against an AST allow-list. Only pandas, numpy, re, math, datetime and PIL can be imported. There is no `open`, `eval`, `exec`, `getattr`, dunder access, file I/O or system calls.
+  - The code is checked against an AST allow-list. Only pandas, numpy, re, math, datetime and PIL can be imported. `open`, `eval`, `exec`, `getattr`, dunder access, the libraries' own file readers and writers, and the modules they re-export (such as `pd.io`) are refused by name.
   - It runs in a separate `python -I` process with restricted builtins and a time limit.
   - The output must keep the same rows, ids and columns, and numeric columns must stay numeric. At most 80% of the rows in scope may change, and at least half of the changed rows must be ones the signal flagged.
   - Then it is judged like any other repair, with rollback.
@@ -222,10 +224,46 @@ The eight diagnostics only find the faults they were written for. Week 4 adds a 
 
 What this shows:
 
-- **No false alarm on clean data, and every dev fault is noticed and located.** This includes D1 and D5, which no known tool fires on. The generic layer also notices and locates 14 of the 15 known-fault variants. The exception is F5 (val→train leak), which copies real rows and so changes no distribution. That is exactly why the dedicated leakage tool exists.
+- **No false alarm on clean data, and every dev fault is noticed and located.** This includes D1 and D5, which no known tool fires on. The generic layer also notices and locates 9 of the 10 known-fault variants. The exception is F5 (val→train leak), which copies real rows and so changes no distribution. That is exactly why the dedicated leakage tool exists.
 - **Without an LLM, the right outcome is to escalate, and the agent does.** It writes an incident report and makes no harmful change. On D4 the drift tool also fires, so the rules first try reweighting (test F1 0.954 → 0.951, within seed noise). Reweighting cannot explain new category values, so the agent still escalates.
-- **Not yet measured on real data:** the LLM investigation and generated repairs. They are tested end to end with a scripted model. On D4 the LLM tests its hypotheses, writes a decoding repair and returns the pipeline to `HEALTHY`, and the rule policy then reuses that skill on a new D4 instance. The real-data run needs `GROQ_API_KEY` and is part of Week 5.
+- **The LLM investigation and generated repairs** are tested here with a scripted model only. Week 5 measures them with a real one.
 - **Sandbox limits:** an AST allow-list plus a separate process is a safety net, not isolation. A container with no network access comes with the Week 7 service.
+
+### Week 5: the benchmark
+
+22 scenarios (clean, 13 known-fault variants, and 8 **held-out** faults U1–U8 that were never used to develop or tune the agent) × 4 policies × 3 seeds = **264 runs**. Every run starts with an empty memory and skill library. All of them ran on one Linux CPU server. Full tables: [`results/bench_table.md`](results/bench_table.md); one JSON per run: [`results/bench/raw`](results/bench/raw).
+
+- `random`: a random valid repair at each step. `rules`: the fixed playbook. `llm`: the LLM policy. `llm_nomem`: the same without step history and action scores.
+- **The LLM is `gpt-oss:20b`, self-hosted with Ollama.** The hosted `gpt-oss-120b` allowed 100 requests a day on the free tier, far too few. A larger model may do better; that is not measured.
+
+| Policy | Known faults: loss won back | gain per run [95%] | Unseen faults: loss won back | gain per run [95%] | Runs ending worse | Clean data changed |
+|---|---|---|---|---|---|---|
+| random | 19% | +0.0019 [+0.0001, +0.0039] | 8% | +0.0012 [−0.0009, +0.0035] | 4 / 66 | 2 / 3 |
+| rules | 17% | +0.0017 [−0.0003, +0.0038] | 26% | +0.0039 [−0.0006, +0.0115] | **2 / 66** | **0 / 3** |
+| llm_nomem | 16% | +0.0016 [+0.0000, +0.0035] | 24% | +0.0036 [−0.0017, +0.0123] | 6 / 66 | 1 / 3 |
+| llm | 19% | +0.0018 [−0.0001, +0.0040] | 24% | +0.0036 [−0.0010, +0.0114] | 4 / 66 | 1 / 3 |
+
+"Loss won back" is total test F1 regained ÷ total F1 lost. "Ending worse" means more than 0.005 below the broken model. The column-rename crash has no broken score, so it is left out; every policy restored it in all 3 seeds.
+
+![Recovery by fault and policy](results/bench_recovery.svg)
+
+What this shows:
+
+- **No policy clearly beats another on test F1.** The LLM ties with the rules on both known and unseen faults, and neither is separable from random repairs. Every interval on the differences includes zero.
+- **What the agent buys here is safety, not F1.** The rules never touched clean data and ended worse in the fewest runs. Random repairs changed clean data in 2 of 3 seeds.
+- **Most of the unseen-fault gain comes from one fault.** U6 (shifted class ids) costs the most, and the known label-noise repair handles it. Without U6 the gain on unseen faults is about zero for every policy.
+- **Most faults cost little to begin with.** Only 8 of the 21 cost 0.01 F1 or more on average, and clean F1 itself varies by 0.007 between seeds. The model absorbs most tabular and text damage through the image. Three seeds cannot resolve effects this small.
+- **Detection is the strong part.** The first diagnosis pointed at the right columns or classes for all 21 faults in all 3 seeds, including the 8 unseen ones. Knowing *where* did not translate into knowing *what to do*.
+- **The LLM wrote few usable repairs:** 29 attempts, 5 kept. The rest failed on columns that do not exist, matched no rows or broke the output checks, and were discarded. 65 of 345 LLM decisions (19%) were invalid and fell back to the rules.
+
+#### Case studies
+
+1. **U2, two columns swapped in half the rows (success on the data, mixed on F1).** The LLM saw season names in `baseColour`, tested the swap hypothesis and wrote code that swapped the columns back on the 11,210 flagged rows. This happened in seeds 43 and 44, with and without memory. Test F1 went 0.948 → 0.950 in seed 43, but 0.953 → 0.946 in seed 44.
+2. **Why a correct repair can still lose F1.** In both U2 runs the agent had first kept `IMPORTANCE_REWEIGHT`, computed from the *broken* columns. After the columns were repaired, those weights stayed. The same thing happened on dev fault D4. This is the likely cause of the drop, not a proven one; the fix would be to re-test earlier mitigations after a root-cause repair. The agent was not changed after seeing held-out results.
+3. **U1, years written with two digits (failure).** In seed 43 the LLM dropped the `year` column instead of decoding `15` to `2015`. The signal disappeared, the agent reported `HEALTHY`, and test F1 fell 0.953 → 0.948. `HEALTHY` means "no open findings", not "as good as before".
+4. **U6, shifted class ids (success).** The relabelling repair relabelled 3,486 rows and dropped 2,826 in seed 43: test F1 0.858 → 0.913.
+
+**Limits:** three seeds, one dataset, one small LLM, one severity per fault. Repairs that depend on label confidence are sensitive to floating-point differences: the same F1-fault run ended at 0.935 on a Windows laptop and 0.939 on the server, so numbers from different machines should not be mixed.
 
 ## Demo / Screenshots
 
@@ -237,6 +275,7 @@ For now, the committed benchmark reports are the "screenshots" of what the agent
 - [`results/fault_bench_detect.md`](results/fault_bench_detect.md): detection on F1–F8
 - [`results/heal_bench_rules.md`](results/heal_bench_rules.md): repairs by the rule agent
 - [`results/unknown_bench.md`](results/unknown_bench.md): fault-agnostic detection on D1–D5 and F1–F8
+- [`results/bench_table.md`](results/bench_table.md): the full benchmark, 22 scenarios × 4 policies × 3 seeds
 
 Each agent run also writes `runs/<id>/report.md`, `trace.jsonl` and, on escalation, `incident.md`.
 
@@ -246,7 +285,7 @@ Each agent run also writes `runs/<id>/report.md`, `trace.jsonl` and, on escalati
 |---|---|
 | **Frontend** | None in v4 (a Streamlit demo is planned; the v3 Streamlit UI lives in `legacy/v3`) |
 | **Backend** | Python 3.11+ CLI package `shagent`; LangGraph for the agent loop; Pydantic for typed decisions and reports |
-| **ML / AI** | PyTorch (late-fusion MLP), LightGBM, scikit-learn, open_clip (`ViT-B-32`, `laion2b_s34b_b79k`), Pillow; Groq `llama-3.3-70b-versatile` for the LLM policy and investigation |
+| **ML / AI** | PyTorch (late-fusion MLP), LightGBM, scikit-learn, open_clip (`ViT-B-32`, `laion2b_s34b_b79k`), Pillow; Groq `openai/gpt-oss-120b` (default) or a self-hosted OpenAI-compatible model for the LLM policy and investigation |
 | **Database** | None. Data is stored in Parquet (pandas + pyarrow) under `data/`, with a content-addressed embedding cache and the Hugging Face Hub as the dataset source |
 | **Tools & DevOps** | GitHub Actions CI (ruff + pytest on Python 3.12, CPU torch), pytest, ruff, setuptools |
 
@@ -259,7 +298,7 @@ self-healing-pipeline-agent/
 │   ├── data/                # contract.yaml, download, prepare, dedup, masking, locked splits
 │   ├── features/            # content-addressed cache, CLIP embedder, tabular encoder, feature sets
 │   ├── models/              # fusion MLP, LightGBM, metrics
-│   ├── faults/              # F1–F8 injectors with ground truth, dev faults D1–D5
+│   ├── faults/              # F1–F8 injectors with ground truth, dev faults D1–D5, held-out U1–U8
 │   ├── diagnostics/         # one detection tool per fault family
 │   ├── generic/             # per-row view, reference profile, profile_shift / error_slices
 │   ├── repairs/             # versioned pipeline state, 14 repair actions, sandbox, generated repairs
@@ -267,10 +306,11 @@ self-healing-pipeline-agent/
 │   ├── fault_bench.py       # inject → embed → diagnose → train → score
 │   ├── heal_bench.py        # inject → agent repairs → score on the locked test split
 │   ├── unknown_bench.py     # clean + D1–D5 + F1–F8: do the generic signals notice and locate it?
+│   ├── benchmark.py         # 22 scenarios × 4 policies × seeds, tables and chart
 │   ├── baseline.py          # clean baselines and report
 │   └── cli.py               # `python -m shagent.cli <command>`
 ├── tests/                   # synthetic fixtures (tests/world.py), no network
-├── results/                 # committed baseline, detection, heal and unknown bench numbers (.md + .json)
+├── results/                 # committed baseline, detection, heal, unknown and full benchmark numbers
 ├── legacy/v3/               # previous tabular-only version (LangGraph + Groq, Streamlit UI)
 ├── .github/workflows/ci.yml # lint + tests on push/PR
 ├── BUILD_PLAN.md            # full v4 design and milestones
@@ -304,6 +344,8 @@ pip install -e ".[dev]"
 | Variable | Required | Purpose |
 |---|---|---|
 | `GROQ_API_KEY` | Only for `--policy llm` | Read from the environment or a local `.env` file (git-ignored) |
+| `GROQ_MODEL` | No | Model name (default `openai/gpt-oss-120b`) |
+| `LLM_BASE_URL`, `LLM_API_KEY` | No | Use another OpenAI-compatible server, for example `http://127.0.0.1:11434/v1`. The Groq key is never sent to it |
 | `SHAGENT_DATA_DIR` | No | Overrides the data directory (default `./data`) |
 
 ### Run locally
@@ -328,6 +370,8 @@ Individual commands:
 | `heal` | Agent repairs on each fault → `results/heal_bench_rules.md` |
 | `profile` | Build the clean reference profile |
 | `bench-unknown` | Fault-agnostic bench → `results/unknown_bench.md` |
+| `bench` | Full benchmark, resumable, one file per run in `results/bench/raw` |
+| `bench-report` | Build `results/bench_table.md` and the chart from those runs |
 
 Shared options: `--policy rules|llm|random`, `--max-steps 6`, `--only F1 F7`, `--no-train` (bench-detect: detection only), `--models mlp lgbm`, `--seeds 42 43 44`, `--batch-size 64`.
 
@@ -339,6 +383,7 @@ python -m shagent.cli heal --policy rules --max-steps 6
 python -m shagent.cli heal --policy llm          # needs GROQ_API_KEY
 python -m shagent.cli profile
 python -m shagent.cli bench-unknown
+python -m shagent.cli bench --policies random rules llm_nomem llm --seeds 42 43 44
 ```
 
 ## API Documentation
@@ -375,8 +420,8 @@ Contributions and issues are welcome.
 
 From [BUILD_PLAN.md](BUILD_PLAN.md) and the open items above:
 
-- **Week 5, full benchmark:** held-out faults U1–U8 (unit change, swapped columns, rotated / channel-swapped images, translated text, conflicting duplicates, shifted label encoding, timestamp shift, placeholder text), rules vs LLM vs random policies, 3 seeds, ablations, and seen vs unseen recovery reported separately.
-- Measure the LLM policy, investigation and generated repairs on real data. So far they are tested only with a scripted model.
+- Re-test earlier mitigations after a root-cause repair, so stale sample weights are not kept (see the Week 5 case studies).
+- Benchmark a larger LLM, more seeds and several severities per fault.
 - Improve the weak spots: label-noise recovery (12%), subgroup shift (15%) and all-null columns (26%).
 - **Week 6:** bring your own dataset (CSV/Parquet + image ZIP, contract proposal) and training code via an adapter interface, with code fixes proposed as diffs.
 - **Weeks 7–8:** production service, real container isolation for the sandbox, Streamlit/Next.js frontend, deployed demo.

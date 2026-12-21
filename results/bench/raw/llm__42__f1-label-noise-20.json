@@ -1,0 +1,44 @@
+{
+ "scenario": "F1 label noise 20%",
+ "fault": "F1",
+ "group": "seen",
+ "policy": "llm",
+ "seed": 42,
+ "test_broken": 0.9326813464986068,
+ "test_after": 0.939166509967054,
+ "crashed_before": false,
+ "stop": "HEALTHY",
+ "kept": [
+  "RELABEL_OR_DROP_NOISY"
+ ],
+ "tried": [
+  "RELABEL_OR_DROP_NOISY",
+  "RELABEL_OR_DROP_NOISY"
+ ],
+ "steps": 2,
+ "incident": false,
+ "llm_calls": 2,
+ "tokens": 5561,
+ "seconds": 117.3,
+ "fallbacks": 0,
+ "decision_sources": [
+  "llm",
+  "llm"
+ ],
+ "detection": {
+  "fired": [
+   "error_slices",
+   "label_issues"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.7986173059768065,
+  "row_precision": 0.8306657388077012
+ },
+ "changelog": [
+  "relabelled 0",
+  "dropped 4311 low-confidence suspects"
+ ],
+ "run_dir": "runs/bench/llm/42/f1-label-noise-20"
+}

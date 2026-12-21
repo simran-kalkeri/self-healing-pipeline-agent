@@ -1,0 +1,51 @@
+{
+ "scenario": "F1 label noise 20%",
+ "fault": "F1",
+ "group": "seen",
+ "policy": "random",
+ "seed": 43,
+ "test_broken": 0.9317870095612635,
+ "test_after": 0.9350793879037089,
+ "crashed_before": false,
+ "stop": "STAGNATION",
+ "kept": [
+  "MODALITY_DROPOUT_TRAINING",
+  "RESAMPLE_TRAIN_ONLY"
+ ],
+ "tried": [
+  "MODALITY_DROPOUT_TRAINING",
+  "RESAMPLE_TRAIN_ONLY",
+  "DROP_FEATURE",
+  "REPAIR_SCHEMA",
+  "CLASS_WEIGHTS"
+ ],
+ "steps": 5,
+ "incident": true,
+ "llm_calls": 0,
+ "tokens": 0,
+ "seconds": 130.2,
+ "fallbacks": 0,
+ "decision_sources": [
+  "random",
+  "random",
+  "random",
+  "random",
+  "random"
+ ],
+ "detection": {
+  "fired": [
+   "error_slices",
+   "label_issues"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.7997323818019625,
+  "row_precision": 0.8392230283173414
+ },
+ "changelog": [
+  "train the fusion MLP with modality dropout 0.25",
+  "oversample small classes in train to half the median class size"
+ ],
+ "run_dir": "runs/bench/random/43/f1-label-noise-20"
+}

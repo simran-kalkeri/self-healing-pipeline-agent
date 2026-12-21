@@ -1,0 +1,48 @@
+{
+ "scenario": "F8 leaked usage codes",
+ "fault": "F8",
+ "group": "seen",
+ "policy": "rules",
+ "seed": 42,
+ "test_broken": 0.92626497673962,
+ "test_after": 0.9432426478847957,
+ "crashed_before": false,
+ "stop": "ESCALATED",
+ "kept": [
+  "DROP_FEATURE",
+  "REPAIR_SCHEMA"
+ ],
+ "tried": [
+  "DROP_FEATURE",
+  "REPAIR_SCHEMA"
+ ],
+ "steps": 2,
+ "incident": true,
+ "llm_calls": 0,
+ "tokens": 0,
+ "seconds": 85.3,
+ "fallbacks": 0,
+ "decision_sources": [
+  "rules",
+  "rules",
+  "rules"
+ ],
+ "detection": {
+  "fired": [
+   "drift",
+   "error_slices",
+   "profile_shift",
+   "shortcut"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 1.0,
+  "row_precision": 1.0
+ },
+ "changelog": [
+  "blanked 'usage' on 20179 train rows whose value never appears in val (leaked codes)",
+  "dropped feature 'usage' (54% null: no signal left)"
+ ],
+ "run_dir": "runs/bench/rules/42/f8-leaked-usage-codes"
+}

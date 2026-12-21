@@ -1,0 +1,42 @@
+{
+ "scenario": "F7 year as text",
+ "fault": "F7",
+ "group": "seen",
+ "policy": "rules",
+ "seed": 43,
+ "test_broken": 0.9518930607984412,
+ "test_after": 0.9518930607984412,
+ "crashed_before": false,
+ "stop": "ESCALATED",
+ "kept": [
+  "REPAIR_SCHEMA"
+ ],
+ "tried": [
+  "REPAIR_SCHEMA"
+ ],
+ "steps": 1,
+ "incident": true,
+ "llm_calls": 0,
+ "tokens": 0,
+ "seconds": 66.2,
+ "fallbacks": 0,
+ "decision_sources": [
+  "rules",
+  "rules"
+ ],
+ "detection": {
+  "fired": [
+   "schema_check"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.0,
+  "row_precision": null
+ },
+ "changelog": [
+  "cast 'year' to numeric (1870 unparseable values -> null)",
+  "filled 1870 nulls in 'year' with the train median 2012"
+ ],
+ "run_dir": "runs/bench/rules/43/f7-year-as-text"
+}

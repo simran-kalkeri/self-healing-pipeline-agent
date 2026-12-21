@@ -1,0 +1,46 @@
+{
+ "scenario": "U2 baseColour/season swapped 50%",
+ "fault": "U2",
+ "group": "unseen",
+ "policy": "llm_nomem",
+ "seed": 44,
+ "test_broken": 0.9533676327731446,
+ "test_after": 0.9462331113622896,
+ "crashed_before": false,
+ "stop": "ESCALATED",
+ "kept": [
+  "IMPORTANCE_REWEIGHT",
+  "GENERATED_REPAIR"
+ ],
+ "tried": [
+  "IMPORTANCE_REWEIGHT",
+  "GENERATED_REPAIR"
+ ],
+ "steps": 2,
+ "incident": true,
+ "llm_calls": 5,
+ "tokens": 13146,
+ "seconds": 186.7,
+ "fallbacks": 0,
+ "decision_sources": [
+  "llm",
+  "llm",
+  "llm"
+ ],
+ "detection": {
+  "fired": [
+   "drift",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": null,
+  "located": true,
+  "row_recall": 1.0,
+  "row_precision": 1.0
+ },
+ "changelog": [
+  "importance weights from baseColour, season (clipped at 10, max weight 3.2)",
+  "generated repair: Swap the `baseColour` and `season` columns for rows where `baseColour` contains season names, restoring the original schema. (11210 train rows, baseColour in ['Summer', 'Fall', 'Winter', 'Spring'])"
+ ],
+ "run_dir": "runs/bench/llm_nomem/44/u2-basecolour-season-swapped-50"
+}

@@ -1,0 +1,45 @@
+{
+ "scenario": "U8 placeholder titles 30%",
+ "fault": "U8",
+ "group": "unseen",
+ "policy": "llm",
+ "seed": 42,
+ "test_broken": 0.9489393103137936,
+ "test_after": 0.9514396843159225,
+ "crashed_before": false,
+ "stop": "ESCALATED",
+ "kept": [
+  "IMPORTANCE_REWEIGHT"
+ ],
+ "tried": [
+  "IMPORTANCE_REWEIGHT",
+  "GENERATED_REPAIR"
+ ],
+ "steps": 2,
+ "incident": true,
+ "llm_calls": 5,
+ "tokens": 7188,
+ "seconds": 131.9,
+ "fallbacks": 1,
+ "decision_sources": [
+  "llm",
+  "llm",
+  "fallback"
+ ],
+ "detection": {
+  "fired": [
+   "drift",
+   "error_slices",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": null,
+  "located": true,
+  "row_recall": 1.0,
+  "row_precision": 0.8845344555497107
+ },
+ "changelog": [
+  "importance weights from text (clipped at 10, max weight 3.0)"
+ ],
+ "run_dir": "runs/bench/llm/42/u8-placeholder-titles-30"
+}

@@ -1,0 +1,40 @@
+{
+ "scenario": "U1 year in two digits 50%",
+ "fault": "U1",
+ "group": "unseen",
+ "policy": "llm",
+ "seed": 42,
+ "test_broken": 0.9513593939753675,
+ "test_after": 0.9513593939753675,
+ "crashed_before": false,
+ "stop": "POLICY_STOP (LLM stopped with open findings)",
+ "kept": [],
+ "tried": [
+  "IMPORTANCE_REWEIGHT",
+  "IMPORTANCE_REWEIGHT"
+ ],
+ "steps": 2,
+ "incident": true,
+ "llm_calls": 3,
+ "tokens": 6962,
+ "seconds": 83.3,
+ "fallbacks": 0,
+ "decision_sources": [
+  "llm",
+  "llm",
+  "llm"
+ ],
+ "detection": {
+  "fired": [
+   "drift",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": null,
+  "located": true,
+  "row_recall": 1.0,
+  "row_precision": 0.9993759472229652
+ },
+ "changelog": [],
+ "run_dir": "runs/bench/llm/42/u1-year-in-two-digits-50"
+}

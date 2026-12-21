@@ -1,0 +1,40 @@
+{
+ "scenario": "U7 year offset +5 50%",
+ "fault": "U7",
+ "group": "unseen",
+ "policy": "llm",
+ "seed": 42,
+ "test_broken": 0.9486614535083633,
+ "test_after": 0.9486614535083633,
+ "crashed_before": false,
+ "stop": "ESCALATED",
+ "kept": [],
+ "tried": [
+  "IMPORTANCE_REWEIGHT",
+  "IMPORTANCE_REWEIGHT"
+ ],
+ "steps": 2,
+ "incident": true,
+ "llm_calls": 4,
+ "tokens": 9331,
+ "seconds": 88.6,
+ "fallbacks": 1,
+ "decision_sources": [
+  "llm",
+  "llm",
+  "fallback"
+ ],
+ "detection": {
+  "fired": [
+   "drift",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": null,
+  "located": true,
+  "row_recall": 0.2544157002676182,
+  "row_precision": 0.9975515914655474
+ },
+ "changelog": [],
+ "run_dir": "runs/bench/llm/42/u7-year-offset-5-50"
+}

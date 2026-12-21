@@ -1,0 +1,43 @@
+{
+ "scenario": "F3 missing text 40%",
+ "fault": "F3",
+ "group": "seen",
+ "policy": "rules",
+ "seed": 43,
+ "test_broken": 0.9493077682654821,
+ "test_after": 0.9492347530629753,
+ "crashed_before": false,
+ "stop": "ESCALATED",
+ "kept": [
+  "MODALITY_DROPOUT_TRAINING"
+ ],
+ "tried": [
+  "MODALITY_DROPOUT_TRAINING"
+ ],
+ "steps": 1,
+ "incident": true,
+ "llm_calls": 0,
+ "tokens": 0,
+ "seconds": 83.6,
+ "fallbacks": 0,
+ "decision_sources": [
+  "rules",
+  "rules"
+ ],
+ "detection": {
+  "fired": [
+   "error_slices",
+   "missing_modality",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 1.0,
+  "row_precision": 1.0
+ },
+ "changelog": [
+  "train the fusion MLP with modality dropout 0.25"
+ ],
+ "run_dir": "runs/bench/rules/43/f3-missing-text-40"
+}

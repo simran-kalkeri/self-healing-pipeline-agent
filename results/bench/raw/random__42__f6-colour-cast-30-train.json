@@ -1,0 +1,53 @@
+{
+ "scenario": "F6 colour cast 30% (train)",
+ "fault": "F6",
+ "group": "seen",
+ "policy": "random",
+ "seed": 42,
+ "test_broken": 0.9512242326180155,
+ "test_after": 0.9473811343258647,
+ "crashed_before": false,
+ "stop": "MAX_STEPS",
+ "kept": [
+  "IMPORTANCE_REWEIGHT",
+  "RESAMPLE_TRAIN_ONLY"
+ ],
+ "tried": [
+  "REPAIR_SCHEMA",
+  "IMPORTANCE_REWEIGHT",
+  "RESAMPLE_TRAIN_ONLY",
+  "DROP_FEATURE",
+  "DROP_FEATURE",
+  "SWITCH_MODEL"
+ ],
+ "steps": 6,
+ "incident": true,
+ "llm_calls": 0,
+ "tokens": 0,
+ "seconds": 177.7,
+ "fallbacks": 0,
+ "decision_sources": [
+  "random",
+  "random",
+  "random",
+  "random",
+  "random",
+  "random"
+ ],
+ "detection": {
+  "fired": [
+   "drift",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.5939637228664882,
+  "row_precision": 1.0
+ },
+ "changelog": [
+  "importance weights from image (clipped at 10, max weight 3.5)",
+  "oversample small classes in train to half the median class size"
+ ],
+ "run_dir": "runs/bench/random/42/f6-colour-cast-30-train"
+}

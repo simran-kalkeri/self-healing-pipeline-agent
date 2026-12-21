@@ -1,0 +1,47 @@
+{
+ "scenario": "U2 baseColour/season swapped 50%",
+ "fault": "U2",
+ "group": "unseen",
+ "policy": "llm_nomem",
+ "seed": 43,
+ "test_broken": 0.9481344456284843,
+ "test_after": 0.9503191353757013,
+ "crashed_before": false,
+ "stop": "ESCALATED",
+ "kept": [
+  "IMPORTANCE_REWEIGHT",
+  "GENERATED_REPAIR"
+ ],
+ "tried": [
+  "IMPORTANCE_REWEIGHT",
+  "GENERATED_REPAIR"
+ ],
+ "steps": 2,
+ "incident": true,
+ "llm_calls": 5,
+ "tokens": 13264,
+ "seconds": 167.3,
+ "fallbacks": 0,
+ "decision_sources": [
+  "llm",
+  "llm",
+  "llm"
+ ],
+ "detection": {
+  "fired": [
+   "drift",
+   "error_slices",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": null,
+  "located": true,
+  "row_recall": 1.0,
+  "row_precision": 0.9859278803869833
+ },
+ "changelog": [
+  "importance weights from baseColour, season (clipped at 20, max weight 3.0)",
+  "generated repair: Swap the baseColour and season columns back to their correct positions for the training set. (11210 train rows, flagged rows)"
+ ],
+ "run_dir": "runs/bench/llm_nomem/43/u2-basecolour-season-swapped-50"
+}

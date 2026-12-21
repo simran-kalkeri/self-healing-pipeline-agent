@@ -1,0 +1,43 @@
+{
+ "scenario": "F4 3 classes at 5%",
+ "fault": "F4",
+ "group": "seen",
+ "policy": "rules",
+ "seed": 43,
+ "test_broken": 0.9405224447690692,
+ "test_after": 0.9425088964692446,
+ "crashed_before": false,
+ "stop": "ESCALATED",
+ "kept": [
+  "CLASS_WEIGHTS"
+ ],
+ "tried": [
+  "CLASS_WEIGHTS"
+ ],
+ "steps": 1,
+ "incident": true,
+ "llm_calls": 0,
+ "tokens": 0,
+ "seconds": 82.7,
+ "fallbacks": 0,
+ "decision_sources": [
+  "rules",
+  "rules"
+ ],
+ "detection": {
+  "fired": [
+   "class_balance",
+   "error_slices",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.0,
+  "row_precision": null
+ },
+ "changelog": [
+  "weight the loss by inverse class frequency (train)"
+ ],
+ "run_dir": "runs/bench/rules/43/f4-3-classes-at-5"
+}

@@ -1,0 +1,41 @@
+{
+ "scenario": "F1 label noise 20%",
+ "fault": "F1",
+ "group": "seen",
+ "policy": "random",
+ "seed": 44,
+ "test_broken": 0.932958121681093,
+ "test_after": 0.932958121681093,
+ "crashed_before": false,
+ "stop": "STAGNATION",
+ "kept": [],
+ "tried": [
+  "RESAMPLE_TRAIN_ONLY",
+  "DEDUPLICATE",
+  "SWITCH_MODEL"
+ ],
+ "steps": 3,
+ "incident": true,
+ "llm_calls": 0,
+ "tokens": 0,
+ "seconds": 306.7,
+ "fallbacks": 0,
+ "decision_sources": [
+  "random",
+  "random",
+  "random"
+ ],
+ "detection": {
+  "fired": [
+   "error_slices",
+   "label_issues"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.8106601248884924,
+  "row_precision": 0.8276411657559198
+ },
+ "changelog": [],
+ "run_dir": "runs/bench/random/44/f1-label-noise-20"
+}

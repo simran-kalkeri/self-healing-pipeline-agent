@@ -1,0 +1,57 @@
+{
+ "scenario": "U4 one class's titles in Spanish",
+ "fault": "U4",
+ "group": "unseen",
+ "policy": "random",
+ "seed": 44,
+ "test_broken": 0.9320050359678296,
+ "test_after": 0.9375893472473216,
+ "crashed_before": false,
+ "stop": "MAX_STEPS",
+ "kept": [
+  "RESAMPLE_TRAIN_ONLY",
+  "RELABEL_OR_DROP_NOISY",
+  "RESAMPLE_TRAIN_ONLY"
+ ],
+ "tried": [
+  "RESAMPLE_TRAIN_ONLY",
+  "DEDUPLICATE",
+  "SWITCH_MODEL",
+  "RELABEL_OR_DROP_NOISY",
+  "RESAMPLE_TRAIN_ONLY",
+  "DROP_FEATURE"
+ ],
+ "steps": 6,
+ "incident": true,
+ "llm_calls": 0,
+ "tokens": 0,
+ "seconds": 291.3,
+ "fallbacks": 0,
+ "decision_sources": [
+  "random",
+  "random",
+  "random",
+  "random",
+  "random",
+  "random"
+ ],
+ "detection": {
+  "fired": [
+   "drift",
+   "error_slices",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": null,
+  "located": true,
+  "row_recall": 0.8232227488151659,
+  "row_precision": 0.6458449525934189
+ },
+ "changelog": [
+  "oversample small classes in train to half the median class size",
+  "relabelled 173 train rows (out-of-fold confidence >= 0.60)",
+  "dropped 87 low-confidence suspects",
+  "oversample small classes in train to half the median class size"
+ ],
+ "run_dir": "runs/bench/random/44/u4-one-class-s-titles-in-spanish"
+}

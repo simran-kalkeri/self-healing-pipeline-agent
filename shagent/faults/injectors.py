@@ -331,6 +331,10 @@ def inject(code: str, ds: Dataset, contract: Contract, seed: int = 0, **params):
     from shagent.faults.dev_unknown import DEV_FAULTS  # D1-D5: development-only faults
 
     registry = FAULTS | DEV_FAULTS
+    if code.startswith("U"):  # held-out faults: loaded only when a benchmark asks for one
+        from shagent.faults.heldout import HELDOUT_FAULTS
+
+        registry = registry | HELDOUT_FAULTS
     if code not in registry:
         raise KeyError(f"unknown fault {code!r}; known: {sorted(registry)}")
     return registry[code](ds, contract, np.random.default_rng(seed), **params)

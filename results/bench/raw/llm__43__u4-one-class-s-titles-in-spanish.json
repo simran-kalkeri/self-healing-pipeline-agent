@@ -1,0 +1,45 @@
+{
+ "scenario": "U4 one class's titles in Spanish",
+ "fault": "U4",
+ "group": "unseen",
+ "policy": "llm",
+ "seed": 43,
+ "test_broken": 0.9337190380846471,
+ "test_after": 0.9388856281285209,
+ "crashed_before": false,
+ "stop": "ESCALATED",
+ "kept": [
+  "IMPORTANCE_REWEIGHT"
+ ],
+ "tried": [
+  "IMPORTANCE_REWEIGHT",
+  "DROP_FEATURE"
+ ],
+ "steps": 2,
+ "incident": true,
+ "llm_calls": 5,
+ "tokens": 10716,
+ "seconds": 231.0,
+ "fallbacks": 1,
+ "decision_sources": [
+  "llm",
+  "llm",
+  "fallback"
+ ],
+ "detection": {
+  "fired": [
+   "drift",
+   "error_slices",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": null,
+  "located": true,
+  "row_recall": 0.8232227488151659,
+  "row_precision": 0.6458449525934189
+ },
+ "changelog": [
+  "importance weights from text (clipped at 20, max weight 3.2)"
+ ],
+ "run_dir": "runs/bench/llm/43/u4-one-class-s-titles-in-spanish"
+}

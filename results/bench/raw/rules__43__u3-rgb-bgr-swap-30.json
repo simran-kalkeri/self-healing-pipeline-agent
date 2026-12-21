@@ -1,0 +1,43 @@
+{
+ "scenario": "U3 RGB/BGR swap 30%",
+ "fault": "U3",
+ "group": "unseen",
+ "policy": "rules",
+ "seed": 43,
+ "test_broken": 0.949287647487904,
+ "test_after": 0.9495780741152179,
+ "crashed_before": false,
+ "stop": "ESCALATED",
+ "kept": [
+  "IMPORTANCE_REWEIGHT"
+ ],
+ "tried": [
+  "IMPORTANCE_REWEIGHT"
+ ],
+ "steps": 1,
+ "incident": true,
+ "llm_calls": 0,
+ "tokens": 0,
+ "seconds": 294.9,
+ "fallbacks": 0,
+ "decision_sources": [
+  "rules",
+  "rules"
+ ],
+ "detection": {
+  "fired": [
+   "drift",
+   "error_slices",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": null,
+  "located": true,
+  "row_recall": 0.0,
+  "row_precision": 0.0
+ },
+ "changelog": [
+  "importance weights from image (clipped at 10, max weight 3.5)"
+ ],
+ "run_dir": "runs/bench/rules/43/u3-rgb-bgr-swap-30"
+}

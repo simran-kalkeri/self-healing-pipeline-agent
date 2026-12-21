@@ -1,0 +1,46 @@
+{
+ "scenario": "F1 label noise 20%",
+ "fault": "F1",
+ "group": "seen",
+ "policy": "llm_nomem",
+ "seed": 42,
+ "test_broken": 0.9326813464986068,
+ "test_after": 0.9276008675826954,
+ "crashed_before": false,
+ "stop": "POLICY_STOP (LLM stopped with open findings)",
+ "kept": [
+  "RESAMPLE_TRAIN_ONLY"
+ ],
+ "tried": [
+  "RELABEL_OR_DROP_NOISY",
+  "RELABEL_OR_DROP_NOISY",
+  "RESAMPLE_TRAIN_ONLY"
+ ],
+ "steps": 3,
+ "incident": true,
+ "llm_calls": 6,
+ "tokens": 13793,
+ "seconds": 170.4,
+ "fallbacks": 0,
+ "decision_sources": [
+  "llm",
+  "llm",
+  "llm",
+  "llm"
+ ],
+ "detection": {
+  "fired": [
+   "error_slices",
+   "label_issues"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.7986173059768065,
+  "row_precision": 0.8306657388077012
+ },
+ "changelog": [
+  "oversample small classes in train to half the median class size"
+ ],
+ "run_dir": "runs/bench/llm_nomem/42/f1-label-noise-20"
+}

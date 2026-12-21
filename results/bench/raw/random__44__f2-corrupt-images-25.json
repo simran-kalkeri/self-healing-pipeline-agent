@@ -1,0 +1,48 @@
+{
+ "scenario": "F2 corrupt images 25%",
+ "fault": "F2",
+ "group": "seen",
+ "policy": "random",
+ "seed": 44,
+ "test_broken": 0.9497201078376588,
+ "test_after": 0.9526085712213511,
+ "crashed_before": false,
+ "stop": "STAGNATION",
+ "kept": [
+  "RESAMPLE_TRAIN_ONLY"
+ ],
+ "tried": [
+  "RESAMPLE_TRAIN_ONLY",
+  "DEDUPLICATE",
+  "SWITCH_MODEL",
+  "RELABEL_OR_DROP_NOISY"
+ ],
+ "steps": 4,
+ "incident": true,
+ "llm_calls": 0,
+ "tokens": 0,
+ "seconds": 347.1,
+ "fallbacks": 0,
+ "decision_sources": [
+  "random",
+  "random",
+  "random",
+  "random"
+ ],
+ "detection": {
+  "fired": [
+   "drift",
+   "image_quality",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.9148974130240857,
+  "row_precision": 0.9712121212121212
+ },
+ "changelog": [
+  "oversample small classes in train to half the median class size"
+ ],
+ "run_dir": "runs/bench/random/44/f2-corrupt-images-25"
+}

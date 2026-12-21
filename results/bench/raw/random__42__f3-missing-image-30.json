@@ -1,0 +1,42 @@
+{
+ "scenario": "F3 missing image 30%",
+ "fault": "F3",
+ "group": "seen",
+ "policy": "random",
+ "seed": 42,
+ "test_broken": 0.9484132365973742,
+ "test_after": 0.9484132365973742,
+ "crashed_before": false,
+ "stop": "STAGNATION",
+ "kept": [],
+ "tried": [
+  "REPAIR_SCHEMA",
+  "IMPORTANCE_REWEIGHT",
+  "RESAMPLE_TRAIN_ONLY"
+ ],
+ "steps": 3,
+ "incident": true,
+ "llm_calls": 0,
+ "tokens": 0,
+ "seconds": 68.4,
+ "fallbacks": 0,
+ "decision_sources": [
+  "random",
+  "random",
+  "random"
+ ],
+ "detection": {
+  "fired": [
+   "error_slices",
+   "missing_modality",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 1.0,
+  "row_precision": 1.0
+ },
+ "changelog": [],
+ "run_dir": "runs/bench/random/42/f3-missing-image-30"
+}

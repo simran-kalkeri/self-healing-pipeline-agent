@@ -1,0 +1,49 @@
+{
+ "scenario": "F7 year as text",
+ "fault": "F7",
+ "group": "seen",
+ "policy": "random",
+ "seed": 43,
+ "test_broken": 0.9518930607984412,
+ "test_after": 0.9504388811081778,
+ "crashed_before": false,
+ "stop": "HEALTHY",
+ "kept": [
+  "RESAMPLE_TRAIN_ONLY",
+  "REPAIR_SCHEMA"
+ ],
+ "tried": [
+  "MODALITY_DROPOUT_TRAINING",
+  "RESAMPLE_TRAIN_ONLY",
+  "DROP_FEATURE",
+  "REPAIR_SCHEMA"
+ ],
+ "steps": 4,
+ "incident": false,
+ "llm_calls": 0,
+ "tokens": 0,
+ "seconds": 88.0,
+ "fallbacks": 0,
+ "decision_sources": [
+  "random",
+  "random",
+  "random",
+  "random"
+ ],
+ "detection": {
+  "fired": [
+   "schema_check"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.0,
+  "row_precision": null
+ },
+ "changelog": [
+  "oversample small classes in train to half the median class size",
+  "cast 'year' to numeric (1870 unparseable values -> null)",
+  "filled 1870 nulls in 'year' with the train median 2012"
+ ],
+ "run_dir": "runs/bench/random/43/f7-year-as-text"
+}

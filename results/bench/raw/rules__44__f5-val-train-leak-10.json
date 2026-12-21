@@ -1,0 +1,42 @@
+{
+ "scenario": "F5 val->train leak 10%",
+ "fault": "F5",
+ "group": "seen",
+ "policy": "rules",
+ "seed": 44,
+ "test_broken": 0.9552182562325515,
+ "test_after": 0.9517675556893035,
+ "crashed_before": false,
+ "stop": "ESCALATED",
+ "kept": [
+  "DEDUPLICATE"
+ ],
+ "tried": [
+  "DEDUPLICATE"
+ ],
+ "steps": 1,
+ "incident": true,
+ "llm_calls": 0,
+ "tokens": 0,
+ "seconds": 97.1,
+ "fallbacks": 0,
+ "decision_sources": [
+  "rules",
+  "rules"
+ ],
+ "detection": {
+  "fired": [
+   "error_slices",
+   "leakage"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.9502688172043011,
+  "row_precision": 1.0
+ },
+ "changelog": [
+  "removed 707 train rows that duplicate val rows"
+ ],
+ "run_dir": "runs/bench/rules/44/f5-val-train-leak-10"
+}

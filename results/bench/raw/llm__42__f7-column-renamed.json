@@ -1,0 +1,40 @@
+{
+ "scenario": "F7 column renamed",
+ "fault": "F7",
+ "group": "seen",
+ "policy": "llm",
+ "seed": 42,
+ "test_broken": null,
+ "test_after": 0.9497709368366339,
+ "crashed_before": true,
+ "stop": "HEALTHY",
+ "kept": [
+  "REPAIR_SCHEMA"
+ ],
+ "tried": [
+  "REPAIR_SCHEMA"
+ ],
+ "steps": 1,
+ "incident": false,
+ "llm_calls": 1,
+ "tokens": 1558,
+ "seconds": 61.9,
+ "fallbacks": 0,
+ "decision_sources": [
+  "llm"
+ ],
+ "detection": {
+  "fired": [
+   "schema_check"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.0,
+  "row_precision": null
+ },
+ "changelog": [
+  "renamed column 'base_colour' back to 'baseColour'"
+ ],
+ "run_dir": "runs/bench/llm/42/f7-column-renamed"
+}

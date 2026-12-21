@@ -1,0 +1,47 @@
+{
+ "scenario": "F6 drop 90% of women (train)",
+ "fault": "F6",
+ "group": "seen",
+ "policy": "llm",
+ "seed": 43,
+ "test_broken": 0.9339145812693667,
+ "test_after": 0.9346570589581109,
+ "crashed_before": false,
+ "stop": "HEALTHY",
+ "kept": [
+  "IMPORTANCE_REWEIGHT",
+  "RESAMPLE_TRAIN_ONLY"
+ ],
+ "tried": [
+  "IMPORTANCE_REWEIGHT",
+  "RESAMPLE_TRAIN_ONLY"
+ ],
+ "steps": 2,
+ "incident": false,
+ "llm_calls": 2,
+ "tokens": 6095,
+ "seconds": 104.4,
+ "fallbacks": 0,
+ "decision_sources": [
+  "llm",
+  "llm"
+ ],
+ "detection": {
+  "fired": [
+   "class_balance",
+   "drift",
+   "error_slices",
+   "profile_shift"
+  ],
+  "noticed": true,
+  "right_tool": true,
+  "located": true,
+  "row_recall": 0.0,
+  "row_precision": 0.0
+ },
+ "changelog": [
+  "importance weights from gender (clipped at 20, max weight 6.6)",
+  "oversample small classes in train to half the median class size"
+ ],
+ "run_dir": "runs/bench/llm/43/f6-drop-90-of-women-train"
+}

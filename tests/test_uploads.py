@@ -9,6 +9,8 @@ import pytest
 from PIL import Image
 from world import fake_image_encoder, fake_text_encoder
 
+from shagent.diagnostics.base import Context
+from shagent.diagnostics.checks import missing_modality
 from shagent.features.embed import embed_items
 from shagent.uploads.build import build
 from shagent.uploads.ingest import Limits, UploadError, extract_images, read_table
@@ -139,6 +141,14 @@ def test_proposal():
     assert "time" in p.excluded["when"]
 
 
+def test_row_numbers_are_not_features():
+    df = table()
+    df.insert(0, "No.", range(1, len(df) + 1))
+    df["year"] = [2000 + i % 20 for i in range(len(df))]
+    p = propose(df, "label")
+    assert "row number" in p.excluded["No."] and "year" in p.numeric
+
+
 def test_build_splits_are_disjoint_and_locked(tmp_path):
     df = table()
     df.loc[:4, "label"] = None
@@ -149,6 +159,22 @@ def test_build_splits_are_disjoint_and_locked(tmp_path):
     assert "rare" not in b.classes and len(b.ds.items) == len(df) - 10
     assert build(df, propose(df, "label"), tmp_path).test_hash == b.test_hash
     assert any("without a label" in n for n in b.notes) and any("fewer than" in n for n in b.notes)
+
+
+def test_modalities_the_upload_never_had_are_not_reported_missing(tmp_path):
+    b = build(table(), propose(table()), tmp_path)
+    ctx = Context(ds=b.ds, contract=b.contract, classes=b.classes)
+    f = missing_modality(ctx)
+    assert not f.fired and "image" not in f.summary and "image" not in f.evidence["missing_rate"]
+
+
+def test_uneven_classes_are_mentioned(tmp_path):
+    df = table()
+    df = df[(df["label"] != "low") | (df.groupby("label").cumcount() < 20)]
+    df = pd.concat([df, df[df["label"] == "high"]], ignore_index=True).drop(columns="customer_id")
+    b = build(df, propose(df, "label"), tmp_path)
+    assert any("uneven" in n for n in b.notes)
+    assert not any("uneven" in n for n in build(table(), propose(table()), tmp_path).notes)
 
 
 def test_build_keeps_duplicates_together(tmp_path):

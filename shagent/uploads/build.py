@@ -96,6 +96,11 @@ def build(
     if len(classes) < 2:
         raise UploadError(f"{p.target!r} needs two or more classes with at least "
                           f"{MIN_CLASS_ROWS} rows each")  # fmt: skip
+    share = y[~df["__test__"]].value_counts(normalize=True)
+    if share.iloc[0] > 10 * share.iloc[-1]:
+        notes.append(f"the classes are uneven: {share.index[0]!r} has {share.iloc[0]:.1%} of the "
+                     f"rows, {share.index[-1]!r} {share.iloc[-1]:.2%}. Macro-F1 counts every class "
+                     "equally, so rare classes weigh as much as common ones")  # fmt: skip
     if len(classes) > MAX_CLASSES:
         raise UploadError(f"{len(classes)} classes; the limit is {MAX_CLASSES}")
     df = df.assign(**{p.target: y})

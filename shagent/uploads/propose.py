@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 MIN_CLASS_ROWS = 20  # 60/20/20 split, and five folds inside train
 MAX_CLASSES = 100
 TARGET_NAMES = ("label", "target", "class", "category", "y", "outcome", "articletype")
-IMAGE_VALUE = re.compile(r"\.(jpe?g|png|webp|bmp)$", re.I)
+IMAGE_VALUE = re.compile(r"\.(?:jpe?g|png|webp|bmp)$", re.I)
 
 
 class Proposal(BaseModel):
@@ -31,6 +31,13 @@ class Proposal(BaseModel):
 
 def _is_text(s: pd.Series) -> bool:
     return not (pd.api.types.is_numeric_dtype(s) or pd.api.types.is_datetime64_any_dtype(s))
+
+
+def _row_counter(s: pd.Series) -> bool:
+    """Whole numbers that count the rows (1, 2, 3 …), whatever the column is called."""
+    if not pd.api.types.is_integer_dtype(s) or len(s) < 20 or not s.is_unique:
+        return False
+    return int(s.max()) - int(s.min()) + 1 == len(s)
 
 
 def _parses_as_time(s: pd.Series) -> bool:
@@ -93,6 +100,8 @@ def propose(df: pd.DataFrame, target: str | None = None, has_images: bool = Fals
                 p.id_column = c
             else:
                 p.excluded[c] = "an identifier"
+        elif _row_counter(s):
+            p.excluded[c] = "a row number: the order of the rows can give the label away"
         elif y is not None and names_label(s, y):
             p.excluded[c] = "its value gives the label away (leakage)"
         elif pd.api.types.is_bool_dtype(s):

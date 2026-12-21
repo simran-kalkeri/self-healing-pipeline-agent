@@ -70,6 +70,8 @@ def missing_modality(ctx: Context) -> Finding:
     items, visible = ctx.ds.items, ctx.mask()
     rows, cols, rates = [], [], {}
     for name, spec in ctx.contract.modalities.items():
+        if ctx.contract.absent(name):  # an upload that never had this modality
+            continue
         col = (
             items[spec.column]
             if spec.column in items.columns

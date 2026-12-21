@@ -1,0 +1,246 @@
+{
+ "title": "Unseen fault: two columns are swapped in half the rows",
+ "order": 6,
+ "policy": "llm",
+ "stop": "STAGNATION",
+ "before": 0.9520443175978268,
+ "after": 0.9520443175978268,
+ "changelog": [],
+ "events": [
+  {
+   "node": "contract_check",
+   "step": 0,
+   "message": "ok",
+   "t": 1797843962.677
+  },
+  {
+   "node": "diagnose",
+   "step": 0,
+   "message": "fired=['drift', 'profile_shift']",
+   "t": 1797844014.68,
+   "findings": {
+    "label_issues": "328 train rows (1.5%) look mislabelled",
+    "image_quality": "346 images (1.2%) look corrupted: blurred 91, noisy 26, compressed 153, image_text_mismatch 76",
+    "leakage": "0 train rows duplicate a val row (0 exact, 0 near)",
+    "drift": "baseColour: PSI 4.03, season: PSI 3.27",
+    "profile_shift": "train baseColour: new values 0 -> 0.5; train season: new values 0 -> 0.5"
+   }
+  },
+  {
+   "node": "train_eval",
+   "step": 0,
+   "message": "val F1 0.9542",
+   "t": 1797844034.881
+  },
+  {
+   "node": "error_slices",
+   "step": 0,
+   "message": "",
+   "t": 1797844034.976
+  },
+  {
+   "node": "record",
+   "step": 0,
+   "message": "baseline recorded",
+   "t": 1797844035.033
+  },
+  {
+   "node": "validate",
+   "step": 0,
+   "message": "",
+   "t": 1797844035.038
+  },
+  {
+   "node": "decide",
+   "step": 0,
+   "message": "IMPORTANCE_REWEIGHT {'clip': 10.0} [llm] - Distribution shift in baseColour and season between train and val (drift).",
+   "t": 1797844038.676,
+   "decision": {
+    "diagnosis": "Distribution shift in baseColour and season between train and val (drift).",
+    "evidence": [
+     "drift.score=4.0299",
+     "drift.columns=[\"baseColour\",\"season\"]"
+    ],
+    "action": "IMPORTANCE_REWEIGHT",
+    "params": {
+     "clip": 10.0
+    },
+    "target": "drift",
+    "confidence": 0.92,
+    "source": "llm"
+   }
+  },
+  {
+   "node": "repair",
+   "step": 0,
+   "message": "importance weights from baseColour, season (clipped at 10, max weight 3.0)",
+   "t": 1797844038.776,
+   "changes": [
+    "importance weights from baseColour, season (clipped at 10, max weight 3.0)"
+   ],
+   "code": null
+  },
+  {
+   "node": "contract_check",
+   "step": 1,
+   "message": "ok",
+   "t": 1797844038.789
+  },
+  {
+   "node": "diagnose",
+   "step": 1,
+   "message": "fired=['drift', 'profile_shift']",
+   "t": 1797844052.584,
+   "findings": {
+    "label_issues": "328 train rows (1.5%) look mislabelled",
+    "image_quality": "346 images (1.2%) look corrupted: blurred 91, noisy 26, compressed 153, image_text_mismatch 76",
+    "leakage": "0 train rows duplicate a val row (0 exact, 0 near)",
+    "drift": "baseColour: PSI 4.03, season: PSI 3.27",
+    "profile_shift": "train baseColour: new values 0 -> 0.5; train season: new values 0 -> 0.5"
+   }
+  },
+  {
+   "node": "train_eval",
+   "step": 1,
+   "message": "val F1 0.9510",
+   "t": 1797844062.524
+  },
+  {
+   "node": "error_slices",
+   "step": 1,
+   "message": "",
+   "t": 1797844062.608
+  },
+  {
+   "node": "record",
+   "step": 1,
+   "message": "IMPORTANCE_REWEIGHT: val F1 dropped (dval -0.0033, score -0.013) -> rolled back",
+   "t": 1797844062.658
+  },
+  {
+   "node": "validate",
+   "step": 1,
+   "message": "",
+   "t": 1797844062.686
+  },
+  {
+   "node": "decide",
+   "step": 1,
+   "message": "IMPORTANCE_REWEIGHT {'clip': 20.0} [llm] - Distribution shift in categorical features baseColour and season between train and val sets.",
+   "t": 1797844065.891,
+   "decision": {
+    "diagnosis": "Distribution shift in categorical features baseColour and season between train and val sets.",
+    "evidence": [
+     "drift.fired.score=4.0299",
+     "profile_shift.fired.score=0.5"
+    ],
+    "action": "IMPORTANCE_REWEIGHT",
+    "params": {
+     "clip": 20.0
+    },
+    "target": "drift",
+    "confidence": 0.8,
+    "source": "llm"
+   }
+  },
+  {
+   "node": "repair",
+   "step": 1,
+   "message": "importance weights from baseColour, season (clipped at 20, max weight 3.0)",
+   "t": 1797844065.975,
+   "changes": [
+    "importance weights from baseColour, season (clipped at 20, max weight 3.0)"
+   ],
+   "code": null
+  },
+  {
+   "node": "contract_check",
+   "step": 2,
+   "message": "ok",
+   "t": 1797844065.987
+  },
+  {
+   "node": "diagnose",
+   "step": 2,
+   "message": "fired=['drift', 'profile_shift']",
+   "t": 1797844080.404,
+   "findings": {
+    "label_issues": "328 train rows (1.5%) look mislabelled",
+    "image_quality": "346 images (1.2%) look corrupted: blurred 91, noisy 26, compressed 153, image_text_mismatch 76",
+    "leakage": "0 train rows duplicate a val row (0 exact, 0 near)",
+    "drift": "baseColour: PSI 4.03, season: PSI 3.27",
+    "profile_shift": "train baseColour: new values 0 -> 0.5; train season: new values 0 -> 0.5"
+   }
+  },
+  {
+   "node": "train_eval",
+   "step": 2,
+   "message": "val F1 0.9510",
+   "t": 1797844087.61
+  },
+  {
+   "node": "error_slices",
+   "step": 2,
+   "message": "",
+   "t": 1797844087.704
+  },
+  {
+   "node": "record",
+   "step": 2,
+   "message": "IMPORTANCE_REWEIGHT: val F1 dropped (dval -0.0033, score -0.013) -> rolled back",
+   "t": 1797844087.759
+  },
+  {
+   "node": "validate",
+   "step": 2,
+   "message": "",
+   "t": 1797844087.793
+  },
+  {
+   "node": "decide",
+   "step": 2,
+   "message": "GENERATED_REPAIR {'skill_id': None, 'kind': 'table', 'code': \"# Drop rows with new values in baseColour and season to reduce drift\\n# Assume train_df is the training dataframe\\n# Identify the most frequent values for each column (top 10)\\nimport pandas as pd\\n\\n# Load train dataframe (already in memory as train_df)\\n# Compute top values\\ntop_base = train_df['baseColour'].value_counts().nlargest(10).index\\ntop_season = train_df['season'].value_counts().nlargest(10).index\\n\\n# Create mask for rows that have values in the top sets\\nmask = train_df['baseColour'].isin(top_base) & train_df['season'].isin(top_season)\\n\\n# Rows to drop (those not in mask)\\nrows_to_drop = train_df[~mask]\\n\\n# Limit the number of rows dropped to the remaining drop budget\\nmax_drop = drop_budget_left\\nif len(rows_to_drop) > max_drop:\\n    rows_to_drop = rows_to_drop.sample(n=max_drop, random_state=42)\\n\\n# Drop the selected rows\\ntrain_df = train_df.drop(rows_to_drop.index)\\n\\n# Update drop budget\\ndrop_budget_left -= len(rows_to_drop)\\n\\n# Save the cleaned dataframe back to the training set\\n# (Assume the environment will persist train_df)\\n\", 'description': 'Drop rows with new values in baseColour and season to mitigate profile shift and drift.', 'scope': 'train', 'target': 'profile_shift'} [llm] - Distribution shift in the baseColour and season columns is causing high drift and new values in the training set not seen in validation.",
+   "t": 1797844117.532,
+   "decision": {
+    "diagnosis": "Distribution shift in the baseColour and season columns is causing high drift and new values in the training set not seen in validation.",
+    "evidence": [
+     "drift.score 4.0299",
+     "profile_shift.score 0.5",
+     "profile_shift.n_rows 11210"
+    ],
+    "action": "GENERATED_REPAIR",
+    "params": {
+     "skill_id": null,
+     "kind": "table",
+     "code": "# Drop rows with new values in baseColour and season to reduce drift\n# Assume train_df is the training dataframe\n# Identify the most frequent values for each column (top 10)\nimport pandas as pd\n\n# Load train dataframe (already in memory as train_df)\n# Compute top values\ntop_base = train_df['baseColour'].value_counts().nlargest(10).index\ntop_season = train_df['season'].value_counts().nlargest(10).index\n\n# Create mask for rows that have values in the top sets\nmask = train_df['baseColour'].isin(top_base) & train_df['season'].isin(top_season)\n\n# Rows to drop (those not in mask)\nrows_to_drop = train_df[~mask]\n\n# Limit the number of rows dropped to the remaining drop budget\nmax_drop = drop_budget_left\nif len(rows_to_drop) > max_drop:\n    rows_to_drop = rows_to_drop.sample(n=max_drop, random_state=42)\n\n# Drop the selected rows\ntrain_df = train_df.drop(rows_to_drop.index)\n\n# Update drop budget\ndrop_budget_left -= len(rows_to_drop)\n\n# Save the cleaned dataframe back to the training set\n# (Assume the environment will persist train_df)\n",
+     "description": "Drop rows with new values in baseColour and season to mitigate profile shift and drift.",
+     "scope": "train",
+     "target": "profile_shift"
+    },
+    "target": "profile_shift",
+    "confidence": 0.7,
+    "source": "llm"
+   }
+  },
+  {
+   "node": "repair",
+   "step": 2,
+   "message": "GENERATED_REPAIR skipped: sandbox: only imports, constants and functions at the top level",
+   "t": 1797844117.576,
+   "changes": [],
+   "code": null
+  },
+  {
+   "node": "validate",
+   "step": 3,
+   "message": "stop: STAGNATION",
+   "t": 1797844117.577
+  },
+  {
+   "node": "final_report",
+   "step": 3,
+   "message": "test F1 0.9520 -> 0.9520 (STAGNATION)",
+   "t": 1797844117.711
+  }
+ ]
+}

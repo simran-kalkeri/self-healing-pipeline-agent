@@ -1,0 +1,133 @@
+{
+ "title": "Three classes lose 95% of their rows",
+ "order": 2,
+ "policy": "llm",
+ "stop": "HEALTHY",
+ "before": 0.9384894340708375,
+ "after": 0.9473414018640337,
+ "changelog": [
+  "weight the loss by inverse class frequency (train)"
+ ],
+ "events": [
+  {
+   "node": "contract_check",
+   "step": 0,
+   "message": "ok",
+   "t": 1797843698.017
+  },
+  {
+   "node": "diagnose",
+   "step": 0,
+   "message": "fired=['class_balance', 'profile_shift']",
+   "t": 1797843749.517,
+   "findings": {
+    "class_balance": "Formal Shoes: train share 5% of val share, Socks: train share 5% of val share, Heels: train share 5% of val share",
+    "label_issues": "238 train rows (1.1%) look mislabelled",
+    "image_quality": "338 images (1.2%) look corrupted: blurred 97, noisy 26, compressed 143, image_text_mismatch 72",
+    "leakage": "0 train rows duplicate a val row (0 exact, 0 near)",
+    "profile_shift": "train label: value shares (PSI) {'Heels': 0.035, 'Socks': 0.018, 'Formal Shoes': 0.016} -> {'Heels': 0.002, 'Socks': 0.001, 'Formal Shoes': 0.001}"
+   }
+  },
+  {
+   "node": "train_eval",
+   "step": 0,
+   "message": "val F1 0.9415",
+   "t": 1797843757.498
+  },
+  {
+   "node": "error_slices",
+   "step": 0,
+   "message": "val errors in [label=Heels] 11% -> 42%; val errors in [embedding cluster 2] 14% -> 24%; val errors in [baseColour=Gold] 3% -> 15%; F1 dropped for Heels, Flats",
+   "t": 1797843757.593
+  },
+  {
+   "node": "record",
+   "step": 0,
+   "message": "baseline recorded",
+   "t": 1797843757.645
+  },
+  {
+   "node": "validate",
+   "step": 0,
+   "message": "",
+   "t": 1797843757.649
+  },
+  {
+   "node": "decide",
+   "step": 0,
+   "message": "CLASS_WEIGHTS  [llm] - Class imbalance: key classes (Formal Shoes, Socks, Heels) are underrepresented in training relative to validation, causing poor performance on those classes.",
+   "t": 1797843766.016,
+   "decision": {
+    "diagnosis": "Class imbalance: key classes (Formal Shoes, Socks, Heels) are underrepresented in training relative to validation, causing poor performance on those classes.",
+    "evidence": [
+     "class_balance.score",
+     "class_balance.summary"
+    ],
+    "action": "CLASS_WEIGHTS",
+    "params": {},
+    "target": "class_balance",
+    "confidence": 0.92,
+    "source": "llm"
+   }
+  },
+  {
+   "node": "repair",
+   "step": 0,
+   "message": "weight the loss by inverse class frequency (train)",
+   "t": 1797843766.093,
+   "changes": [
+    "weight the loss by inverse class frequency (train)"
+   ],
+   "code": null
+  },
+  {
+   "node": "contract_check",
+   "step": 1,
+   "message": "ok",
+   "t": 1797843766.105
+  },
+  {
+   "node": "diagnose",
+   "step": 1,
+   "message": "fired=['class_balance', 'profile_shift']",
+   "t": 1797843780.924,
+   "findings": {
+    "class_balance": "Formal Shoes: train share 5% of val share, Socks: train share 5% of val share, Heels: train share 5% of val share",
+    "label_issues": "238 train rows (1.1%) look mislabelled",
+    "image_quality": "338 images (1.2%) look corrupted: blurred 97, noisy 26, compressed 143, image_text_mismatch 72",
+    "leakage": "0 train rows duplicate a val row (0 exact, 0 near)",
+    "profile_shift": "train label: value shares (PSI) {'Heels': 0.035, 'Socks': 0.018, 'Formal Shoes': 0.016} -> {'Heels': 0.002, 'Socks': 0.001, 'Formal Shoes': 0.001}"
+   }
+  },
+  {
+   "node": "train_eval",
+   "step": 1,
+   "message": "val F1 0.9453",
+   "t": 1797843788.169
+  },
+  {
+   "node": "error_slices",
+   "step": 1,
+   "message": "val errors in [label=Perfume and Body Mist] 0% -> 6%; val errors in [label=Heels] 11% -> 25%; train label suspects in [label=Heels] 10% -> 38%; F1 dropped for Heels",
+   "t": 1797843788.263
+  },
+  {
+   "node": "record",
+   "step": 1,
+   "message": "CLASS_WEIGHTS: mitigation kept (dval +0.0038, score +0.014)",
+   "t": 1797843788.313
+  },
+  {
+   "node": "validate",
+   "step": 1,
+   "message": "stop: HEALTHY",
+   "t": 1797843788.314
+  },
+  {
+   "node": "final_report",
+   "step": 1,
+   "message": "test F1 0.9385 -> 0.9473 (HEALTHY)",
+   "t": 1797843788.419
+  }
+ ]
+}

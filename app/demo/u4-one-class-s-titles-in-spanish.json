@@ -1,0 +1,383 @@
+{
+ "title": "Unseen fault: one class's titles are in Spanish",
+ "order": 5,
+ "policy": "llm",
+ "stop": "ESCALATED",
+ "before": 0.9291931562733431,
+ "after": 0.9292739783304551,
+ "changelog": [
+  "importance weights from text (clipped at 20, max weight 3.2)"
+ ],
+ "events": [
+  {
+   "node": "contract_check",
+   "step": 0,
+   "message": "ok",
+   "t": 1797844007.636
+  },
+  {
+   "node": "diagnose",
+   "step": 0,
+   "message": "fired=['drift', 'profile_shift']",
+   "t": 1797844154.552,
+   "findings": {
+    "label_issues": "269 train rows (1.2%) look mislabelled",
+    "image_quality": "330 images (1.1%) look corrupted: blurred 91, noisy 26, compressed 153, image_text_mismatch 60",
+    "leakage": "0 train rows duplicate a val row (0 exact, 0 near)",
+    "drift": "text: train-vs-val AUC 0.61",
+    "profile_shift": "train text_oov: values outside the reference range [0.0, 0.2] -> 0.152; train text_upper: values outside the reference range [0.143, 0.5] -> 0.145"
+   }
+  },
+  {
+   "node": "train_eval",
+   "step": 0,
+   "message": "val F1 0.9298",
+   "t": 1797844160.039
+  },
+  {
+   "node": "error_slices",
+   "step": 0,
+   "message": "val errors in [label=Tshirts] 4% -> 45%; val errors in [embedding cluster 9] 0% -> 23%; val errors in [gender=Boys] 2% -> 48%; F1 dropped for Tops, Tshirts; calibration error 0.006 -> 0.062",
+   "t": 1797844160.323
+  },
+  {
+   "node": "record",
+   "step": 0,
+   "message": "baseline recorded",
+   "t": 1797844160.366
+  },
+  {
+   "node": "validate",
+   "step": 0,
+   "message": "",
+   "t": 1797844160.37
+  },
+  {
+   "node": "decide",
+   "step": 0,
+   "message": "IMPORTANCE_REWEIGHT {'clip': 20.0} [llm] - Text modality distribution drift between train and val sets",
+   "t": 1797844162.878,
+   "decision": {
+    "diagnosis": "Text modality distribution drift between train and val sets",
+    "evidence": [
+     "drift.score=0.2285",
+     "drift.columns=[\"text\"]",
+     "drift.n_rows=270",
+     "drift.domain_auc.text=0.614271625"
+    ],
+    "action": "IMPORTANCE_REWEIGHT",
+    "params": {
+     "clip": 20.0
+    },
+    "target": "drift",
+    "confidence": 0.9,
+    "source": "llm"
+   }
+  },
+  {
+   "node": "repair",
+   "step": 0,
+   "message": "importance weights from text (clipped at 20, max weight 3.2)",
+   "t": 1797844163.174,
+   "changes": [
+    "importance weights from text (clipped at 20, max weight 3.2)"
+   ],
+   "code": null
+  },
+  {
+   "node": "contract_check",
+   "step": 1,
+   "message": "ok",
+   "t": 1797844163.189
+  },
+  {
+   "node": "diagnose",
+   "step": 1,
+   "message": "fired=['drift', 'profile_shift']",
+   "t": 1797844176.946,
+   "findings": {
+    "label_issues": "269 train rows (1.2%) look mislabelled",
+    "image_quality": "330 images (1.1%) look corrupted: blurred 91, noisy 26, compressed 153, image_text_mismatch 60",
+    "leakage": "0 train rows duplicate a val row (0 exact, 0 near)",
+    "drift": "text: train-vs-val AUC 0.61",
+    "profile_shift": "train text_oov: values outside the reference range [0.0, 0.2] -> 0.152; train text_upper: values outside the reference range [0.143, 0.5] -> 0.145"
+   }
+  },
+  {
+   "node": "train_eval",
+   "step": 1,
+   "message": "val F1 0.9307",
+   "t": 1797844182.906
+  },
+  {
+   "node": "error_slices",
+   "step": 1,
+   "message": "val errors in [label=Tshirts] 4% -> 42%; val errors in [gender=Boys] 2% -> 46%; val errors in [embedding cluster 9] 0% -> 20%; F1 dropped for Tops, Tshirts; calibration error 0.006 -> 0.059",
+   "t": 1797844183.024
+  },
+  {
+   "node": "record",
+   "step": 1,
+   "message": "IMPORTANCE_REWEIGHT: mitigation kept (dval +0.0010, score +0.011)",
+   "t": 1797844183.079
+  },
+  {
+   "node": "validate",
+   "step": 1,
+   "message": "",
+   "t": 1797844183.08
+  },
+  {
+   "node": "investigate",
+   "step": 1,
+   "message": "3 hypotheses: The recent data contains many brand names in non‑English languages, causing a su | The image saturation distribution has shifted, especially for samples in embeddi | Embedding cluster 9 is enriched for samples with high text_oov, indicating that ",
+   "t": 1797844208.667,
+   "hypotheses": [
+    {
+     "id": "h1",
+     "statement": "The recent data contains many brand names in non‑English languages, causing a surge in out‑of‑vocabulary words and uppercase text, which disproportionately affects the Tshirts class.",
+     "test": {
+      "tool": "crosstab",
+      "args": {
+       "column": "label",
+       "split": "train",
+       "where": {
+        "column": "text_oov",
+        "op": ">=",
+        "value": 0.2
+       }
+      }
+     },
+     "result": {
+      "result": {
+       "Tshirts": {
+        "Tshirts": 1.0,
+        "Backpacks": 0.0,
+        "Bra": 0.0
+       },
+       "Watches": {
+        "Watches": 1.0,
+        "Backpacks": 0.0,
+        "Bra": 0.0
+       },
+       "Bra": {
+        "Bra": 1.0,
+        "Backpacks": 0.0,
+        "Belts": 0.0
+       },
+       "Perfume and Body Mist": {
+        "Perfume and Body Mist": 1.0,
+        "Backpacks": 0.0,
+        "Bra": 0.0
+       },
+       "Casual Shoes": {
+        "Casual Shoes": 1.0,
+        "Backpacks": 0.0,
+        "Belts": 0.0
+       },
+       "Sports Shoes": {
+        "Sports Shoes": 1.0,
+        "Backpacks": 0.0,
+        "Bra": 0.0
+       }
+      }
+     }
+    },
+    {
+     "id": "h2",
+     "statement": "The image saturation distribution has shifted, especially for samples in embedding cluster 9, leading to higher error rates in that cluster.",
+     "test": {
+      "tool": "value_counts",
+      "args": {
+       "column": "image_saturation",
+       "split": "train",
+       "where": {
+        "column": "embedding cluster 9",
+        "op": "==",
+        "value": 9
+       }
+      }
+     },
+     "result": {
+      "error": "KeyError: \"unknown column 'embedding cluster 9'\""
+     }
+    },
+    {
+     "id": "h3",
+     "statement": "Embedding cluster 9 is enriched for samples with high text_oov, indicating that the embedding model is mis‑clustering new language text and contributing to the error spike.",
+     "test": {
+      "tool": "crosstab",
+      "args": {
+       "column": "embedding cluster 9",
+       "split": "train",
+       "where": {
+        "column": "text_oov",
+        "op": ">=",
+        "value": 0.2
+       }
+      }
+     },
+     "result": {
+      "error": "KeyError: 'embedding cluster 9'"
+     }
+    }
+   ]
+  },
+  {
+   "node": "decide",
+   "step": 1,
+   "message": "DROP_FEATURE {'columns': ['text']} [llm] - The profile shift in text_oov and text_upper is concentrated in the Tshirts class, leading to a large spike in validation errors for that class. The most direct mitigation is to remove the noisy text modality, which is the source of the OOV and uppercase anomalies.",
+   "t": 1797844223.876,
+   "decision": {
+    "diagnosis": "The profile shift in text_oov and text_upper is concentrated in the Tshirts class, leading to a large spike in validation errors for that class. The most direct mitigation is to remove the noisy text modality, which is the source of the OOV and uppercase anomalies.",
+    "evidence": [
+     "profile_shift.evidence",
+     "error_slices.evidence"
+    ],
+    "action": "DROP_FEATURE",
+    "params": {
+     "columns": [
+      "text"
+     ]
+    },
+    "target": "profile_shift",
+    "confidence": 0.5,
+    "source": "llm"
+   }
+  },
+  {
+   "node": "repair",
+   "step": 1,
+   "message": "DROP_FEATURE skipped: no shortcut feature named",
+   "t": 1797844223.909,
+   "changes": [],
+   "code": null
+  },
+  {
+   "node": "validate",
+   "step": 2,
+   "message": "",
+   "t": 1797844223.91
+  },
+  {
+   "node": "investigate",
+   "step": 2,
+   "message": "3 hypotheses: The recent data contains many brand names in non‑English languages, causing a su | The image saturation distribution has shifted, especially for samples in embeddi | Embedding cluster 9 is enriched for samples with high text_oov, indicating that ",
+   "t": 1797844223.963,
+   "hypotheses": [
+    {
+     "id": "h1",
+     "statement": "The recent data contains many brand names in non‑English languages, causing a surge in out‑of‑vocabulary words and uppercase text, which disproportionately affects the Tshirts class.",
+     "test": {
+      "tool": "crosstab",
+      "args": {
+       "column": "label",
+       "split": "train",
+       "where": {
+        "column": "text_oov",
+        "op": ">=",
+        "value": 0.2
+       }
+      }
+     },
+     "result": {
+      "result": {
+       "Tshirts": {
+        "Tshirts": 1.0,
+        "Backpacks": 0.0,
+        "Bra": 0.0
+       },
+       "Watches": {
+        "Watches": 1.0,
+        "Backpacks": 0.0,
+        "Bra": 0.0
+       },
+       "Bra": {
+        "Bra": 1.0,
+        "Backpacks": 0.0,
+        "Belts": 0.0
+       },
+       "Perfume and Body Mist": {
+        "Perfume and Body Mist": 1.0,
+        "Backpacks": 0.0,
+        "Bra": 0.0
+       },
+       "Casual Shoes": {
+        "Casual Shoes": 1.0,
+        "Backpacks": 0.0,
+        "Belts": 0.0
+       },
+       "Sports Shoes": {
+        "Sports Shoes": 1.0,
+        "Backpacks": 0.0,
+        "Bra": 0.0
+       }
+      }
+     }
+    },
+    {
+     "id": "h2",
+     "statement": "The image saturation distribution has shifted, especially for samples in embedding cluster 9, leading to higher error rates in that cluster.",
+     "test": {
+      "tool": "value_counts",
+      "args": {
+       "column": "image_saturation",
+       "split": "train",
+       "where": {
+        "column": "embedding cluster 9",
+        "op": "==",
+        "value": 9
+       }
+      }
+     },
+     "result": {
+      "error": "KeyError: \"unknown column 'embedding cluster 9'\""
+     }
+    },
+    {
+     "id": "h3",
+     "statement": "Embedding cluster 9 is enriched for samples with high text_oov, indicating that the embedding model is mis‑clustering new language text and contributing to the error spike.",
+     "test": {
+      "tool": "crosstab",
+      "args": {
+       "column": "embedding cluster 9",
+       "split": "train",
+       "where": {
+        "column": "text_oov",
+        "op": ">=",
+        "value": 0.2
+       }
+      }
+     },
+     "result": {
+      "error": "KeyError: 'embedding cluster 9'"
+     }
+    }
+   ]
+  },
+  {
+   "node": "decide",
+   "step": 2,
+   "message": "ESCALATE  [fallback] - profile_shift: train text_oov: values outside the reference range [0.0, 0.2] -> 0.152; train text_upper: values outside the reference range [0.143, 0.5] -> 0.145",
+   "t": 1797844223.964,
+   "decision": {
+    "diagnosis": "profile_shift: train text_oov: values outside the reference range [0.0, 0.2] -> 0.152; train text_upper: values outside the reference range [0.143, 0.5] -> 0.145",
+    "evidence": [
+     "profile_shift.fired",
+     "profile_shift.summary"
+    ],
+    "action": "ESCALATE",
+    "params": {},
+    "target": "profile_shift",
+    "confidence": 0.8,
+    "source": "fallback"
+   }
+  },
+  {
+   "node": "final_report",
+   "step": 2,
+   "message": "test F1 0.9292 -> 0.9293 (ESCALATED)",
+   "t": 1797844224.09
+  }
+ ]
+}

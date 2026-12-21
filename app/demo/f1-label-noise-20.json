@@ -1,0 +1,206 @@
+{
+ "title": "20% of the training labels are wrong",
+ "order": 3,
+ "policy": "llm",
+ "stop": "HEALTHY",
+ "before": 0.9326813464986068,
+ "after": 0.939166509967054,
+ "changelog": [
+  "relabelled 0",
+  "dropped 4311 low-confidence suspects"
+ ],
+ "events": [
+  {
+   "node": "contract_check",
+   "step": 0,
+   "message": "ok",
+   "t": 1797843640.553
+  },
+  {
+   "node": "diagnose",
+   "step": 0,
+   "message": "fired=['label_issues']",
+   "t": 1797843687.669,
+   "findings": {
+    "label_issues": "4311 train rows (19.2%) look mislabelled",
+    "image_quality": "346 images (1.2%) look corrupted: blurred 91, noisy 26, compressed 153, image_text_mismatch 76",
+    "leakage": "0 train rows duplicate a val row (0 exact, 0 near)",
+    "profile_shift": "matches the reference"
+   }
+  },
+  {
+   "node": "train_eval",
+   "step": 0,
+   "message": "val F1 0.9399",
+   "t": 1797843696.09
+  },
+  {
+   "node": "error_slices",
+   "step": 0,
+   "message": "val errors in [label=Perfume and Body Mist] 0% -> 14%; val errors in [label=Tops] 10% -> 20%; train label suspects in [label=Belts] 0% -> 44%; F1 dropped for Deodorant, Flats, Sandals, Perfume and Body Mist; calibration error 0.006 -> 0.216",
+   "t": 1797843696.192
+  },
+  {
+   "node": "record",
+   "step": 0,
+   "message": "baseline recorded",
+   "t": 1797843696.245
+  },
+  {
+   "node": "validate",
+   "step": 0,
+   "message": "",
+   "t": 1797843696.249
+  },
+  {
+   "node": "decide",
+   "step": 0,
+   "message": "RELABEL_OR_DROP_NOISY  [llm] - High proportion of mislabeled training rows detected",
+   "t": 1797843701.835,
+   "decision": {
+    "diagnosis": "High proportion of mislabeled training rows detected",
+    "evidence": [
+     "label_issues.score"
+    ],
+    "action": "RELABEL_OR_DROP_NOISY",
+    "params": {},
+    "target": "label_issues",
+    "confidence": 0.9,
+    "source": "llm"
+   }
+  },
+  {
+   "node": "repair",
+   "step": 0,
+   "message": "relabelled 3195 train rows (out-of-fold confidence >= 0.60); dropped 1116 low-confidence suspects",
+   "t": 1797843701.941,
+   "changes": [
+    "relabelled 3195 train rows (out-of-fold confidence >= 0.60)",
+    "dropped 1116 low-confidence suspects"
+   ],
+   "code": null
+  },
+  {
+   "node": "contract_check",
+   "step": 1,
+   "message": "ok",
+   "t": 1797843701.954
+  },
+  {
+   "node": "diagnose",
+   "step": 1,
+   "message": "fired=[]",
+   "t": 1797843716.244,
+   "findings": {
+    "label_issues": "110 train rows (0.5%) look mislabelled",
+    "image_quality": "342 images (1.2%) look corrupted: blurred 92, noisy 26, compressed 152, image_text_mismatch 72",
+    "leakage": "0 train rows duplicate a val row (0 exact, 0 near)",
+    "profile_shift": "matches the reference"
+   }
+  },
+  {
+   "node": "train_eval",
+   "step": 1,
+   "message": "val F1 0.9328",
+   "t": 1797843721.706
+  },
+  {
+   "node": "error_slices",
+   "step": 1,
+   "message": "F1 dropped for Flats, Sandals, Flip Flops",
+   "t": 1797843721.786
+  },
+  {
+   "node": "record",
+   "step": 1,
+   "message": "RELABEL_OR_DROP_NOISY: val F1 dropped (dval -0.0071, score -0.017) -> rolled back",
+   "t": 1797843721.836
+  },
+  {
+   "node": "validate",
+   "step": 1,
+   "message": "",
+   "t": 1797843721.868
+  },
+  {
+   "node": "decide",
+   "step": 1,
+   "message": "RELABEL_OR_DROP_NOISY {'mode': 'drop', 'min_confidence': 0.6} [llm] - The train set contains a high proportion (~19%) of mislabeled rows, likely causing the drop in F1 and calibration errors.",
+   "t": 1797843740.948,
+   "decision": {
+    "diagnosis": "The train set contains a high proportion (~19%) of mislabeled rows, likely causing the drop in F1 and calibration errors.",
+    "evidence": [
+     "label_issues.score",
+     "label_issues.n_rows"
+    ],
+    "action": "RELABEL_OR_DROP_NOISY",
+    "params": {
+     "mode": "drop",
+     "min_confidence": 0.6
+    },
+    "target": "label_issues",
+    "confidence": 0.8,
+    "source": "llm"
+   }
+  },
+  {
+   "node": "repair",
+   "step": 1,
+   "message": "relabelled 0; dropped 4311 low-confidence suspects",
+   "t": 1797843741.096,
+   "changes": [
+    "relabelled 0",
+    "dropped 4311 low-confidence suspects"
+   ],
+   "code": null
+  },
+  {
+   "node": "contract_check",
+   "step": 2,
+   "message": "ok",
+   "t": 1797843741.11
+  },
+  {
+   "node": "diagnose",
+   "step": 2,
+   "message": "fired=[]",
+   "t": 1797843753.5,
+   "findings": {
+    "label_issues": "132 train rows (0.7%) look mislabelled",
+    "image_quality": "303 images (1.2%) look corrupted: blurred 81, noisy 23, compressed 137, image_text_mismatch 62",
+    "leakage": "0 train rows duplicate a val row (0 exact, 0 near)",
+    "profile_shift": "matches the reference"
+   }
+  },
+  {
+   "node": "train_eval",
+   "step": 2,
+   "message": "val F1 0.9396",
+   "t": 1797843757.634
+  },
+  {
+   "node": "error_slices",
+   "step": 2,
+   "message": "val errors in [label=Perfume and Body Mist] 0% -> 12%; val errors in [label=Flip Flops] 6% -> 16%; F1 dropped for Flip Flops",
+   "t": 1797843757.724
+  },
+  {
+   "node": "record",
+   "step": 2,
+   "message": "RELABEL_OR_DROP_NOISY: finding resolved (dval -0.0003, score +0.010)",
+   "t": 1797843757.77
+  },
+  {
+   "node": "validate",
+   "step": 2,
+   "message": "stop: HEALTHY",
+   "t": 1797843757.771
+  },
+  {
+   "node": "final_report",
+   "step": 2,
+   "message": "test F1 0.9327 -> 0.9392 (HEALTHY)",
+   "t": 1797843757.871
+  }
+ ]
+}

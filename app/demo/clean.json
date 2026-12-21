@@ -1,0 +1,59 @@
+{
+ "title": "Nothing is wrong",
+ "order": 7,
+ "policy": "llm",
+ "stop": "HEALTHY",
+ "before": 0.9497709368366339,
+ "after": 0.9497709368366339,
+ "changelog": [],
+ "events": [
+  {
+   "node": "contract_check",
+   "step": 0,
+   "message": "ok",
+   "t": 1797843639.808
+  },
+  {
+   "node": "diagnose",
+   "step": 0,
+   "message": "fired=[]",
+   "t": 1797843686.389,
+   "findings": {
+    "label_issues": "328 train rows (1.5%) look mislabelled",
+    "image_quality": "346 images (1.2%) look corrupted: blurred 91, noisy 26, compressed 153, image_text_mismatch 76",
+    "leakage": "0 train rows duplicate a val row (0 exact, 0 near)",
+    "profile_shift": "matches the reference"
+   }
+  },
+  {
+   "node": "train_eval",
+   "step": 0,
+   "message": "val F1 0.9523",
+   "t": 1797843693.864
+  },
+  {
+   "node": "error_slices",
+   "step": 0,
+   "message": "",
+   "t": 1797843693.949
+  },
+  {
+   "node": "record",
+   "step": 0,
+   "message": "baseline recorded",
+   "t": 1797843694.006
+  },
+  {
+   "node": "validate",
+   "step": 0,
+   "message": "stop: HEALTHY",
+   "t": 1797843694.011
+  },
+  {
+   "node": "final_report",
+   "step": 0,
+   "message": "test F1 0.9498 -> 0.9498 (HEALTHY)",
+   "t": 1797843694.128
+  }
+ ]
+}

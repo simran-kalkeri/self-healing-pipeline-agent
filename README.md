@@ -1,11 +1,11 @@
-# Self-Healing ML Agent (v4, in progress)
+# Self-Healing ML Agent
 
 An agent that **detects, diagnoses and repairs data and model failures in a multimodal (image + text + tabular) ML pipeline**, and measures how well it does that on a benchmark of planted faults.
 
 **The problem it solves:** ML pipelines often fail quietly. Label noise, leaked validation rows, subgroup drift and spurious shortcuts all lower model quality without raising an error. This agent profiles the data and the model, finds what broke, applies a repair it can roll back, checks that the repair actually helped, and escalates to a human when it can't fix the problem. Every claim is measured against a locked test split.
 
 [![ci](https://github.com/simran-kalkeri/self-healing-pipeline-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/simran-kalkeri/self-healing-pipeline-agent/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.4.0.dev0-blue)
+![Version](https://img.shields.io/badge/version-1.0.0-blue)
 ![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
 ![LangGraph](https://img.shields.io/badge/LangGraph-1C3C3C?logo=langchain&logoColor=white)
@@ -25,6 +25,9 @@ See [BUILD_PLAN.md](BUILD_PLAN.md) for the full design. The previous tabular-onl
   - [Week 3: the agent](#week-3-the-agent)
   - [Week 4: faults the agent has no tool for](#week-4-faults-the-agent-has-no-tool-for)
   - [Week 5: the benchmark](#week-5-the-benchmark)
+  - [Week 6: your own data and code](#week-6-your-own-data-and-code)
+  - [Week 7: the service](#week-7-the-service)
+  - [Week 8: the app](#week-8-the-app)
 - [Demo / Screenshots](#demo--screenshots)
 - [Tech Stack](#tech-stack)
 - [Project Structure](#project-structure)
@@ -50,6 +53,7 @@ See [BUILD_PLAN.md](BUILD_PLAN.md) for the full design. The previous tabular-onl
 - A **fault-agnostic layer** (reference profile, `profile_shift`, `error_slices`) that notices and locates faults no tool was written for. When it finds one, the LLM investigates, writes a sandboxed repair, saves a reusable skill, or escalates with an incident report.
 - A **264-run benchmark** with 8 held-out faults: every fault is located, but the LLM, rule and random policies are not separable on test F1. See [Week 5](#week-5-the-benchmark).
 - Rule, LLM (Groq or self-hosted) and random policies, so the benchmark compares them fairly.
+- **Bring your own data and training code**, through a job API or the app: the agent proposes how to read your table, asks before it changes anything, checks your code for leaks by running it in a locked-down container, and returns the repaired data, the changes, a report and the model.
 
 ### Status
 
@@ -60,7 +64,9 @@ See [BUILD_PLAN.md](BUILD_PLAN.md) for the full design. The previous tabular-onl
 | 3 | Agent core (LangGraph loop, repairs, rollback, budget, traces) | ✅ done |
 | 4 | Unseen faults (profile diff, error slices, generated repairs, skills, escalation) | ✅ done |
 | 5 | Full benchmark: held-out faults U1–U8, rules vs LLM vs random, memory ablation | ✅ done |
-| 6–8 | Uploads, production service | next |
+| 6 | Your own dataset and training code: safe uploads, contract proposal, leak checks, code fixes as diffs | ✅ done |
+| 7 | Service: job API, database queue, approval mode, container sandbox, monitoring, Docker Compose | ✅ done |
+| 8 | Streamlit app with replayable runs | ✅ done (public hosting is up to you, see [Deployment](#deployment)) |
 
 ### Week 1: foundation
 
@@ -265,11 +271,70 @@ What this shows:
 
 **Limits:** three seeds, one dataset, one small LLM, one severity per fault. Repairs that depend on label confidence are sensitive to floating-point differences: the same F1-fault run ended at 0.935 on a Windows laptop and 0.939 on the server, so numbers from different machines should not be mixed.
 
+### Week 6: your own data and code
+
+Upload a table (CSV, TSV or Parquet) and, if you have them, a ZIP of images, a holdout table and your training file.
+
+1. **Safe reading.** Size, row, column and compression limits; no paths that leave the folder, no links; every image must decode; files are stored under names the service picks. A bad upload gives a message you can act on and leaves nothing behind.
+2. **A proposed contract.** The agent guesses the label, the feature types, the text and image columns, and leaves out ids, constants, dates and columns that give the label away, with the reason for each. Nothing runs until you confirm or edit it.
+3. **A locked test split.** Your holdout table, the latest rows if you split by time, or a stratified sample. Duplicate rows stay on the same side.
+4. **The repair loop** from Weeks 3–4, in one of three modes: ask before every change (default), repair on its own, or only report.
+
+**Training code** is a file `user_pipeline.py` with three functions:
+
+```python
+def preprocess(df, fit, state): ...   # -> (df, state); learn statistics only when fit is True
+def train(train_df, val_df, config): ...   # -> model
+def predict(model, df): ...   # -> class probabilities, columns in the order of config["classes"]
+```
+
+It is checked by behaviour, not by reading it. For example, the runner transforms half of the validation rows on their own: if a row comes out differently, `preprocess` uses statistics of the evaluation data. It also catches state refitted on evaluation rows, features built from the label, features equal to the label, lost rows, crashes and malformed predictions. The real test labels never enter the sandbox. With an LLM enabled, the agent proposes a fix as a diff; you only see it if the fixed file passes every check, and it is only used if you accept it.
+
+You get a ZIP: repaired data, a cell-by-cell list of changes, the contract, the report, the full trace, the model and the code diff.
+
+**Limits.** Classification only (binary and multiclass); no regression, multilabel, detection or whole notebooks. Your own data has no ground truth, so the report can show that a score changed, not that every problem was found. The thresholds were set on the fashion data and may be too strict or too loose on yours.
+
+### Week 7: the service
+
+```mermaid
+flowchart LR
+    U[Browser / client] --> A[Streamlit app]
+    U --> B[FastAPI]
+    A --> B
+    B --> D[(Postgres: jobs, queue, audit log)]
+    B --> F[(Storage volume)]
+    W[Worker] --> D
+    W --> F
+    W --> S[Sandbox container per call: no network, read-only, limited]
+    W -. column names, statistics .-> L[LLM, optional]
+```
+
+- **Approval and recovery.** Every decision is written to a journal before it is applied. A job that waits for you, or whose worker died, is run again from the start with the recorded decisions, which gives the same result because the loop is deterministic. A job that kills its worker three times is marked failed.
+- **Isolation.** Uploaded code and generated repairs run in a new container per call: no network, read-only root, an unprivileged user, no capabilities, and memory, CPU, process and time limits. Files go in and out as a stream, so no host folder is mounted. Without Docker the service refuses to run untrusted code. Escape attempts and limits are tested in CI.
+- **Access.** API keys are stored hashed, checked before the upload is read, and users only see their own jobs. Request rate, upload size and unfinished jobs are limited.
+- **Privacy.** With the LLM off (default) nothing leaves the service. With it on, column names, category values, statistics and your training file are sent; example rows only if you allow it, with e-mail addresses and phone numbers removed. Deleting a job deletes its files; everything expires after 7 days.
+- **Monitoring.** A finished job can become the reference for later batches: post a new batch and get back which columns moved. `/metrics` gives job counts, worker time and tokens.
+
+**Two simplifications compared with the plan.** The queue is a database table instead of Redis, and files live on a shared volume instead of object storage. That is one system less to run and keep consistent, and it is enough for a few workers on one machine. Several machines would need object storage.
+
+**Known risk.** The worker needs the Docker socket to start sandbox containers, which makes it as powerful as root on its host. It has no open port and the API does not have the socket, but a public deployment should give the worker its own machine or a rootless Docker daemon.
+
+### Week 8: the app
+
+[`app/streamlit_app.py`](app/streamlit_app.py) has three tabs: **Watch a run** replays eight recorded benchmark runs step by step, including ones that fail; **Benchmark** shows the full results; **Your data** is a front end for the service (upload, confirm, approve, download).
+
 ## Demo / Screenshots
 
-> No live demo yet. A Streamlit demo (pick a fault scenario, watch the live trace of diagnosis → decision → repair → F1 change, before/after gallery, benchmark tab) is planned in [BUILD_PLAN.md](BUILD_PLAN.md) §10. Add a GIF of the trace here once it exists.
+![The app replaying a recorded run](docs/app.jpg)
 
-For now, the committed benchmark reports are the "screenshots" of what the agent does:
+```bash
+pip install -r app/requirements.txt
+streamlit run app/streamlit_app.py     # replays and benchmark; needs no key, data or model
+```
+
+![Recovery per fault and policy](results/bench_recovery.svg)
+
+Reports behind the numbers:
 
 - [`results/baseline_clean.md`](results/baseline_clean.md): clean baselines
 - [`results/fault_bench_detect.md`](results/fault_bench_detect.md): detection on F1–F8
@@ -283,11 +348,11 @@ Each agent run also writes `runs/<id>/report.md`, `trace.jsonl` and, on escalati
 
 | Layer | Technology |
 |---|---|
-| **Frontend** | None in v4 (a Streamlit demo is planned; the v3 Streamlit UI lives in `legacy/v3`) |
-| **Backend** | Python 3.11+ CLI package `shagent`; LangGraph for the agent loop; Pydantic for typed decisions and reports |
+| **Frontend** | Streamlit (`app/`); the v3 UI lives in `legacy/v3` |
+| **Backend** | Python 3.11+ CLI package `shagent`; LangGraph for the agent loop; Pydantic for typed decisions and reports; FastAPI and SQLAlchemy for the service |
 | **ML / AI** | PyTorch (late-fusion MLP), LightGBM, scikit-learn, open_clip (`ViT-B-32`, `laion2b_s34b_b79k`), Pillow; Groq `openai/gpt-oss-120b` (default) or a self-hosted OpenAI-compatible model for the LLM policy and investigation |
-| **Database** | None. Data is stored in Parquet (pandas + pyarrow) under `data/`, with a content-addressed embedding cache and the Hugging Face Hub as the dataset source |
-| **Tools & DevOps** | GitHub Actions CI (ruff + pytest on Python 3.12, CPU torch), pytest, ruff, setuptools |
+| **Database** | Service: Postgres (Docker Compose) or SQLite. Benchmark data is stored in Parquet (pandas + pyarrow) under `data/`, with a content-addressed embedding cache and the Hugging Face Hub as the dataset source |
+| **Tools & DevOps** | GitHub Actions CI (ruff + pytest on Python 3.12, CPU torch), Docker Compose, pytest, ruff, setuptools |
 
 ## Project Structure
 
@@ -303,16 +368,21 @@ self-healing-pipeline-agent/
 │   ├── generic/             # per-row view, reference profile, profile_shift / error_slices
 │   ├── repairs/             # versioned pipeline state, 14 repair actions, sandbox, generated repairs
 │   ├── agent/               # LangGraph loop, policies, LLM client, investigation, skills, incidents, traces
+│   ├── uploads/             # safe reading, contract proposal, locked split, user-code checks, job bundle
+│   ├── service/             # FastAPI app, database queue, worker, API key admin
 │   ├── fault_bench.py       # inject → embed → diagnose → train → score
 │   ├── heal_bench.py        # inject → agent repairs → score on the locked test split
 │   ├── unknown_bench.py     # clean + D1–D5 + F1–F8: do the generic signals notice and locate it?
 │   ├── benchmark.py         # 22 scenarios × 4 policies × seeds, tables and chart
 │   ├── baseline.py          # clean baselines and report
 │   └── cli.py               # `python -m shagent.cli <command>`
+├── app/                     # Streamlit app and the recorded runs it replays
+├── docker/                  # sandbox and app images, end-to-end check
+├── Dockerfile, docker-compose.yml   # API, worker, Postgres, app
 ├── tests/                   # synthetic fixtures (tests/world.py), no network
 ├── results/                 # committed baseline, detection, heal, unknown and full benchmark numbers
 ├── legacy/v3/               # previous tabular-only version (LangGraph + Groq, Streamlit UI)
-├── .github/workflows/ci.yml # lint + tests on push/PR
+├── .github/workflows/ci.yml # lint, tests, container and full-stack checks
 ├── BUILD_PLAN.md            # full v4 design and milestones
 └── pyproject.toml           # package metadata, dependencies, ruff/pytest config
 ```
@@ -347,6 +417,10 @@ pip install -e ".[dev]"
 | `GROQ_MODEL` | No | Model name (default `openai/gpt-oss-120b`) |
 | `LLM_BASE_URL`, `LLM_API_KEY` | No | Use another OpenAI-compatible server, for example `http://127.0.0.1:11434/v1`. The Groq key is never sent to it |
 | `SHAGENT_DATA_DIR` | No | Overrides the data directory (default `./data`) |
+| `SHAGENT_SANDBOX` | No | `docker`, `process` or `off`: how untrusted code runs. The service picks `docker` or, without it, `off`. `process` is not isolation, use it only for your own code |
+| `POSTGRES_PASSWORD` | Docker Compose | Any long random string, see [`.env.example`](.env.example) |
+| `DATABASE_URL`, `SHAGENT_STORAGE` | No | Service database (default: SQLite in the storage folder) and storage folder |
+| `SHAGENT_MAX_ACTIVE_JOBS`, `SHAGENT_RATE_LIMIT`, `SHAGENT_RETENTION_DAYS` | No | Service limits (defaults 3 jobs, 120 requests/minute, 7 days) |
 
 ### Run locally
 
@@ -388,7 +462,23 @@ python -m shagent.cli bench --policies random rules llm_nomem llm --seeds 42 43 
 
 ## API Documentation
 
-Not applicable yet. The project is a CLI and Python package with no HTTP API. A FastAPI job API is planned for the Week 7 production service (see [Roadmap](#roadmap--future-improvements)).
+Interactive docs are at `/docs` when the service runs. Every other route needs an `X-API-Key` header.
+
+| Route | What it does |
+|---|---|
+| `POST /jobs` | Upload `table` and optionally `images`, `holdout`, `code`, `target`, `monitor_id`. Returns a proposed contract |
+| `POST /jobs/{id}/start` | Confirm or edit the contract; `mode` is `approve`, `auto` or `report`; `use_llm`, `share_rows`, `max_steps` |
+| `GET /jobs`, `GET /jobs/{id}` | Status, the pending question, the result |
+| `POST /jobs/{id}/answer` | `{"approved": true}` or `false` for the pending repair or code fix |
+| `GET /jobs/{id}/events` | Live trace (server-sent events) |
+| `GET /jobs/{id}/report`, `/artifacts`, `/audit` | Report, ZIP, who did what |
+| `POST /jobs/{id}/cancel`, `DELETE /jobs/{id}` | Stop; delete the job and its files |
+| `POST /monitors`, `POST /monitors/{id}/batches` | Use a finished job as reference; compare a new batch with it |
+| `GET /health`, `GET /metrics` | Liveness; Prometheus-style numbers (admin key) |
+
+```bash
+curl -H "X-API-Key: $KEY" -F table=@data.csv -F target=label http://127.0.0.1:8000/jobs
+```
 
 ## Testing
 
@@ -397,14 +487,24 @@ pytest -q        # tests use a tiny synthetic dataset, no network, no CLIP downl
 ruff check .     # lint (same as CI)
 ```
 
-The suite (`tests/`) covers data handling and masking, fault injectors, features, models, the generic signals and the agent loop. That includes the LLM policy and investigation, driven by a scripted model. CI runs both commands on every push to `main` and on every pull request.
+The suite (`tests/`) covers data handling and masking, fault injectors, features, models, the generic signals and the agent loop. That includes the LLM policy and investigation, driven by a scripted model, hostile uploads, leaking user code, sandbox timeouts, LLM outages, and approved, rejected, cancelled and resumed jobs. The container tests need Docker and are skipped without it. CI runs both commands on every push to `main` and on every pull request.
 
 ## Deployment
 
-There is no deployment yet. The only automation is the GitHub Actions CI in [`.github/workflows/ci.yml`](.github/workflows/ci.yml). The planned path, from [BUILD_PLAN.md](BUILD_PLAN.md):
+**The full service**, on a machine with Docker:
 
-- **Week 7, production service:** FastAPI job API, worker queue (Redis + RQ or Celery), Postgres, object storage (MinIO/S3), approval mode, auth and limits, packaged with Docker Compose, and generated repairs run in a container with no network access.
-- **Streamlit demo:** to be deployed on Streamlit Community Cloud using cached traces, so no live training is needed online.
+```bash
+cp .env.example .env                      # set POSTGRES_PASSWORD; GROQ_API_KEY is optional
+docker compose --profile build-only build # API/worker, app and sandbox images
+docker compose up -d --wait
+docker compose exec api python -m shagent.service.admin add-user me    # prints your key once
+```
+
+The app is then on http://127.0.0.1:8501 and the API on http://127.0.0.1:8000. Both listen on this machine only; put a reverse proxy with TLS in front to publish them, and read the known risk in [Week 7](#week-7-the-service) first. On Linux, also set `DOCKER_GID` in `.env`. CI builds these images and runs [`docker/smoke.py`](docker/smoke.py) against them on every push.
+
+**Without Docker**, for trying it out: `pip install -e ".[service,app]"`, then run `uvicorn --factory shagent.service.api:create_app` and `python -m shagent.service.worker` in two terminals. Uploaded code is refused in this setup.
+
+**The public demo** (replays and benchmark only): on [Streamlit Community Cloud](https://share.streamlit.io), create an app from this repository with the main file `app/streamlit_app.py`. It needs no secrets.
 
 ## Contributing
 
@@ -420,11 +520,12 @@ Contributions and issues are welcome.
 
 From [BUILD_PLAN.md](BUILD_PLAN.md) and the open items above:
 
-- Re-test earlier mitigations after a root-cause repair, so stale sample weights are not kept (see the Week 5 case studies).
+- Re-run the full benchmark with the stale-weights fix. Since Week 6 the agent removes sample weights once a later repair makes them unnecessary (see the Week 5 case studies). It was checked on one practice fault only (D4: test F1 0.9489 before the fix, 0.9498 after, still not above the 0.9536 of doing nothing), and the published numbers predate it.
 - Benchmark a larger LLM, more seeds and several severities per fault.
 - Improve the weak spots: label-noise recovery (12%), subgroup shift (15%) and all-null columns (26%).
-- **Week 6:** bring your own dataset (CSV/Parquet + image ZIP, contract proposal) and training code via an adapter interface, with code fixes proposed as diffs.
-- **Weeks 7–8:** production service, real container isolation for the sandbox, Streamlit/Next.js frontend, deployed demo.
+- Regression, multilabel and object detection; fitted scikit-learn pipelines as input.
+- Object storage and more than one worker machine; a worker without the Docker socket.
+- Calibrate the detection thresholds on more datasets than the fashion one.
 
 ## License
 

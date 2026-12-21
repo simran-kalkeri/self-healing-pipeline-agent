@@ -1,0 +1,112 @@
+{
+ "title": "A column is renamed and training crashes",
+ "order": 0,
+ "policy": "llm",
+ "stop": "HEALTHY",
+ "before": null,
+ "after": 0.9497709368366339,
+ "changelog": [
+  "renamed column 'base_colour' back to 'baseColour'"
+ ],
+ "events": [
+  {
+   "node": "contract_check",
+   "step": 0,
+   "message": "baseColour: missing_column (not present)",
+   "t": 1797843815.948
+  },
+  {
+   "node": "train_eval",
+   "step": 0,
+   "message": "crashed: KeyError: \"['baseColour'] not in index\"",
+   "t": 1797843817.903
+  },
+  {
+   "node": "record",
+   "step": 0,
+   "message": "baseline recorded",
+   "t": 1797843817.952
+  },
+  {
+   "node": "validate",
+   "step": 0,
+   "message": "",
+   "t": 1797843817.953
+  },
+  {
+   "node": "decide",
+   "step": 0,
+   "message": "REPAIR_SCHEMA  [llm] - Missing required column 'baseColour' in the dataset schema.",
+   "t": 1797843819.411,
+   "decision": {
+    "diagnosis": "Missing required column 'baseColour' in the dataset schema.",
+    "evidence": [
+     "schema_check.score"
+    ],
+    "action": "REPAIR_SCHEMA",
+    "params": {},
+    "target": "schema_check",
+    "confidence": 0.99,
+    "source": "llm"
+   }
+  },
+  {
+   "node": "repair",
+   "step": 0,
+   "message": "renamed column 'base_colour' back to 'baseColour'",
+   "t": 1797843819.483,
+   "changes": [
+    "renamed column 'base_colour' back to 'baseColour'"
+   ],
+   "code": null
+  },
+  {
+   "node": "contract_check",
+   "step": 1,
+   "message": "ok",
+   "t": 1797843819.496
+  },
+  {
+   "node": "diagnose",
+   "step": 1,
+   "message": "fired=[]",
+   "t": 1797843870.427,
+   "findings": {
+    "label_issues": "328 train rows (1.5%) look mislabelled",
+    "image_quality": "346 images (1.2%) look corrupted: blurred 91, noisy 26, compressed 153, image_text_mismatch 76",
+    "leakage": "0 train rows duplicate a val row (0 exact, 0 near)",
+    "profile_shift": "matches the reference"
+   }
+  },
+  {
+   "node": "train_eval",
+   "step": 1,
+   "message": "val F1 0.9523",
+   "t": 1797843877.643
+  },
+  {
+   "node": "error_slices",
+   "step": 1,
+   "message": "",
+   "t": 1797843877.734
+  },
+  {
+   "node": "record",
+   "step": 1,
+   "message": "REPAIR_SCHEMA: pipeline trains again (dval n/a, score +0.060)",
+   "t": 1797843877.798
+  },
+  {
+   "node": "validate",
+   "step": 1,
+   "message": "stop: HEALTHY",
+   "t": 1797843877.802
+  },
+  {
+   "node": "final_report",
+   "step": 1,
+   "message": "test F1 crash -> 0.9498 (HEALTHY)",
+   "t": 1797843877.864
+  }
+ ]
+}

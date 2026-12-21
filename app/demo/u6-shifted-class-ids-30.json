@@ -1,0 +1,364 @@
+{
+ "title": "Unseen fault: 30% of class ids are shifted",
+ "order": 4,
+ "policy": "llm",
+ "stop": "ESCALATED",
+ "before": 0.8785935167051151,
+ "after": 0.8875408544279746,
+ "changelog": [
+  "relabelled 3398 train rows (out-of-fold confidence >= 0.60)",
+  "dropped 2870 low-confidence suspects"
+ ],
+ "events": [
+  {
+   "node": "contract_check",
+   "step": 0,
+   "message": "ok",
+   "t": 1797844046.613
+  },
+  {
+   "node": "diagnose",
+   "step": 0,
+   "message": "fired=['label_issues', 'profile_shift']",
+   "t": 1797844102.109,
+   "findings": {
+    "label_issues": "6268 train rows (28.0%) look mislabelled",
+    "image_quality": "346 images (1.2%) look corrupted: blurred 91, noisy 26, compressed 153, image_text_mismatch 76",
+    "leakage": "0 train rows duplicate a val row (0 exact, 0 near)",
+    "profile_shift": "train label: value shares (PSI) {'Tshirts': 0.188, 'Wallets': 0.025, 'Shirts': 0.086} -> {'Tshirts': 0.135, 'Wallets': 0.075, 'Shirts': 0.064}"
+   }
+  },
+  {
+   "node": "train_eval",
+   "step": 0,
+   "message": "val F1 0.8712",
+   "t": 1797844108.44
+  },
+  {
+   "node": "error_slices",
+   "step": 0,
+   "message": "val errors in [label=Perfume and Body Mist] 0% -> 26%; val errors in [label=Sports Shoes] 2% -> 20%; val errors in [usage=Sports] 1% -> 15%; F1 dropped for Flats, Dresses, Track Pants, Sunglasses; calibration error 0.006 -> 0.240",
+   "t": 1797844108.541
+  },
+  {
+   "node": "record",
+   "step": 0,
+   "message": "baseline recorded",
+   "t": 1797844108.597
+  },
+  {
+   "node": "validate",
+   "step": 0,
+   "message": "",
+   "t": 1797844108.601
+  },
+  {
+   "node": "decide",
+   "step": 0,
+   "message": "RELABEL_OR_DROP_NOISY {'mode': 'hybrid', 'min_confidence': 0.6} [llm] - Mislabelled training rows are causing a large drop in F1.",
+   "t": 1797844112.113,
+   "decision": {
+    "diagnosis": "Mislabelled training rows are causing a large drop in F1.",
+    "evidence": [
+     "label_issues.score",
+     "label_issues.suspect_rate"
+    ],
+    "action": "RELABEL_OR_DROP_NOISY",
+    "params": {
+     "mode": "hybrid",
+     "min_confidence": 0.6
+    },
+    "target": "label_issues",
+    "confidence": 0.92,
+    "source": "llm"
+   }
+  },
+  {
+   "node": "repair",
+   "step": 0,
+   "message": "relabelled 3398 train rows (out-of-fold confidence >= 0.60); dropped 2870 low-confidence suspects",
+   "t": 1797844112.227,
+   "changes": [
+    "relabelled 3398 train rows (out-of-fold confidence >= 0.60)",
+    "dropped 2870 low-confidence suspects"
+   ],
+   "code": null
+  },
+  {
+   "node": "contract_check",
+   "step": 1,
+   "message": "ok",
+   "t": 1797844112.238
+  },
+  {
+   "node": "diagnose",
+   "step": 1,
+   "message": "fired=[]",
+   "t": 1797844126.607,
+   "findings": {
+    "label_issues": "569 train rows (2.9%) look mislabelled",
+    "image_quality": "319 images (1.2%) look corrupted: blurred 83, noisy 25, compressed 141, image_text_mismatch 70",
+    "leakage": "0 train rows duplicate a val row (0 exact, 0 near)",
+    "profile_shift": "matches the reference"
+   }
+  },
+  {
+   "node": "train_eval",
+   "step": 1,
+   "message": "val F1 0.8887",
+   "t": 1797844130.509
+  },
+  {
+   "node": "error_slices",
+   "step": 1,
+   "message": "val errors in [label=Casual Shoes] 3% -> 30%; val errors in [embedding cluster 4] 1% -> 15%; val errors in [label=Wallets] 4% -> 20%; F1 dropped for Clutches, Flats, Track Pants, Casual Shoes; calibration error 0.006 -> 0.073",
+   "t": 1797844130.602
+  },
+  {
+   "node": "record",
+   "step": 1,
+   "message": "RELABEL_OR_DROP_NOISY: finding resolved (dval +0.0175, score +0.027)",
+   "t": 1797844130.651
+  },
+  {
+   "node": "validate",
+   "step": 1,
+   "message": "",
+   "t": 1797844130.652
+  },
+  {
+   "node": "investigate",
+   "step": 1,
+   "message": "3 hypotheses: The high error rate for embedding cluster 4 is caused by a shift in visual featu | The label \"Casual Shoes\" now includes many Unisex items, confusing the model tha | The text descriptions for Casual Shoes contain more out‑of‑vocabulary words (new",
+   "t": 1797844130.672,
+   "hypotheses": [
+    {
+     "id": "h1",
+     "statement": "The high error rate for embedding cluster 4 is caused by a shift in visual features (e.g., higher brightness) that the model cannot handle.",
+     "test": {
+      "tool": "error_rate",
+      "args": {
+       "where": {
+        "column": "embedding cluster 4",
+        "op": "==",
+        "value": 4
+       }
+      }
+     },
+     "result": {
+      "error": "KeyError: \"unknown column 'embedding cluster 4'\""
+     }
+    },
+    {
+     "id": "h2",
+     "statement": "The label \"Casual Shoes\" now includes many Unisex items, confusing the model that was trained mainly on gender‑specific examples.",
+     "test": {
+      "tool": "value_counts",
+      "args": {
+       "column": "gender",
+       "split": "val",
+       "where": {
+        "column": "label",
+        "op": "==",
+        "value": "Casual Shoes"
+       }
+      }
+     },
+     "result": {
+      "result": {
+       "Men": 429,
+       "Women": 74,
+       "Unisex": 53,
+       "Boys": 5,
+       "Girls": 4
+      }
+     }
+    },
+    {
+     "id": "h3",
+     "statement": "The text descriptions for Casual Shoes contain more out‑of‑vocabulary words (new brand names, styles) than in the reference data, leading to misclassification.",
+     "test": {
+      "tool": "compare",
+      "args": {
+       "column": "text_oov",
+       "a": "train",
+       "b": "val"
+      }
+     },
+     "result": {
+      "result": {
+       "a": {
+        "n": 19551,
+        "null": 0.0,
+        "quantiles_5_50_95": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "mean": 0.0057
+       },
+       "b": {
+        "n": 7438,
+        "null": 0.0,
+        "quantiles_5_50_95": [
+         0.0,
+         0.0,
+         0.2
+        ],
+        "mean": 0.0263
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "node": "decide",
+   "step": 1,
+   "message": "GENERATED_REPAIR {'kind': 'table', 'code': \"def repair(df):\\n    # Remove training rows that are likely causing label shift: Unisex items labeled as Casual Shoes\\n    # This targets the shift identified in hypothesis h2.\\n    return df[~((df['gender'] == 'Unisex') & (df['label'] == 'Casual Shoes'))]\", 'description': 'Drop Unisex Casual Shoes from training to mitigate label shift', 'where': None, 'scope': 'train', 'target': 'profile_shift'} [llm] - The high error rates for Casual Shoes and Wallets are driven by a shift in the label distribution (many Unisex items now labeled as Casual Shoes) and an increase in out‑of‑vocabulary words in the text descriptions. These shifts are not due to corrupted data but to changes in the data distribution. The most direct mitigation is to remove the problematic rows from the training set so the model is not exposed to the shifted distribution.",
+   "t": 1797844150.268,
+   "decision": {
+    "diagnosis": "The high error rates for Casual Shoes and Wallets are driven by a shift in the label distribution (many Unisex items now labeled as Casual Shoes) and an increase in out‑of‑vocabulary words in the text descriptions. These shifts are not due to corrupted data but to changes in the data distribution. The most direct mitigation is to remove the problematic rows from the training set so the model is not exposed to the shifted distribution.",
+    "evidence": [
+     "error_slices.evidence"
+    ],
+    "action": "GENERATED_REPAIR",
+    "params": {
+     "kind": "table",
+     "code": "def repair(df):\n    # Remove training rows that are likely causing label shift: Unisex items labeled as Casual Shoes\n    # This targets the shift identified in hypothesis h2.\n    return df[~((df['gender'] == 'Unisex') & (df['label'] == 'Casual Shoes'))]",
+     "description": "Drop Unisex Casual Shoes from training to mitigate label shift",
+     "where": null,
+     "scope": "train",
+     "target": "profile_shift"
+    },
+    "target": "profile_shift",
+    "confidence": 0.5,
+    "source": "llm"
+   }
+  },
+  {
+   "node": "repair",
+   "step": 1,
+   "message": "GENERATED_REPAIR skipped: no rows match (all rows, scope train)",
+   "t": 1797844150.305,
+   "changes": [],
+   "code": null
+  },
+  {
+   "node": "validate",
+   "step": 2,
+   "message": "",
+   "t": 1797844150.307
+  },
+  {
+   "node": "investigate",
+   "step": 2,
+   "message": "3 hypotheses: The high error rate for embedding cluster 4 is caused by a shift in visual featu | The label \"Casual Shoes\" now includes many Unisex items, confusing the model tha | The text descriptions for Casual Shoes contain more out‑of‑vocabulary words (new",
+   "t": 1797844150.334,
+   "hypotheses": [
+    {
+     "id": "h1",
+     "statement": "The high error rate for embedding cluster 4 is caused by a shift in visual features (e.g., higher brightness) that the model cannot handle.",
+     "test": {
+      "tool": "error_rate",
+      "args": {
+       "where": {
+        "column": "embedding cluster 4",
+        "op": "==",
+        "value": 4
+       }
+      }
+     },
+     "result": {
+      "error": "KeyError: \"unknown column 'embedding cluster 4'\""
+     }
+    },
+    {
+     "id": "h2",
+     "statement": "The label \"Casual Shoes\" now includes many Unisex items, confusing the model that was trained mainly on gender‑specific examples.",
+     "test": {
+      "tool": "value_counts",
+      "args": {
+       "column": "gender",
+       "split": "val",
+       "where": {
+        "column": "label",
+        "op": "==",
+        "value": "Casual Shoes"
+       }
+      }
+     },
+     "result": {
+      "result": {
+       "Men": 429,
+       "Women": 74,
+       "Unisex": 53,
+       "Boys": 5,
+       "Girls": 4
+      }
+     }
+    },
+    {
+     "id": "h3",
+     "statement": "The text descriptions for Casual Shoes contain more out‑of‑vocabulary words (new brand names, styles) than in the reference data, leading to misclassification.",
+     "test": {
+      "tool": "compare",
+      "args": {
+       "column": "text_oov",
+       "a": "train",
+       "b": "val"
+      }
+     },
+     "result": {
+      "result": {
+       "a": {
+        "n": 19551,
+        "null": 0.0,
+        "quantiles_5_50_95": [
+         0.0,
+         0.0,
+         0.0
+        ],
+        "mean": 0.0057
+       },
+       "b": {
+        "n": 7438,
+        "null": 0.0,
+        "quantiles_5_50_95": [
+         0.0,
+         0.0,
+         0.2
+        ],
+        "mean": 0.0263
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "node": "decide",
+   "step": 2,
+   "message": "ESCALATE  [fallback] - error_slices: val errors in [label=Casual Shoes] 3% -> 30%; val errors in [embedding cluster 4] 1% -> 15%; val errors in [label=Wallets] 4% -> 20%; F1 dropped for Clutches, Flats, Track Pants, Casual Shoes; calibration error 0.006 -> 0.073",
+   "t": 1797844150.334,
+   "decision": {
+    "diagnosis": "error_slices: val errors in [label=Casual Shoes] 3% -> 30%; val errors in [embedding cluster 4] 1% -> 15%; val errors in [label=Wallets] 4% -> 20%; F1 dropped for Clutches, Flats, Track Pants, Casual Shoes; calibration error 0.006 -> 0.073",
+    "evidence": [
+     "error_slices.fired",
+     "error_slices.summary"
+    ],
+    "action": "ESCALATE",
+    "params": {},
+    "target": "error_slices",
+    "confidence": 0.8,
+    "source": "fallback"
+   }
+  },
+  {
+   "node": "final_report",
+   "step": 2,
+   "message": "test F1 0.8786 -> 0.8875 (ESCALATED)",
+   "t": 1797844150.456
+  }
+ ]
+}

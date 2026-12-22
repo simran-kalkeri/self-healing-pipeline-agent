@@ -12,6 +12,22 @@ An agent that **detects, diagnoses and repairs data and model failures in a mult
 ![LightGBM](https://img.shields.io/badge/LightGBM-02569B)
 ![OpenCLIP](https://img.shields.io/badge/OpenCLIP-ViT--B--32-6E40C9)
 
+### Results in numbers
+
+| | Result | Source |
+|---|---|---|
+| Known fault types detected (F1–F8, 13 scenarios) | **13 / 13 (100%)**, each pinned to the right column, input or class | [fault bench](results/fault_bench_detect.md) |
+| Held-out faults (U1–U8, never used in development) located | **8 / 8 (100%)**, in all 3 seeds | [benchmark](results/bench_table.md) |
+| False alarms on clean data | **0** | [fault bench](results/fault_bench_detect.md) |
+| Broken rows found (faults that change rows) | recall **59–100%**, precision **83–100%** | [fault bench](results/fault_bench_detect.md) |
+| Lost test F1 won back on held-out faults (rules policy, 3 seeds) | **26%** (random repairs: 8%) | [benchmark](results/bench_table.md) |
+| Lost test F1 won back on known faults (rules policy, 3 seeds) | **17%** (random repairs: 19%) | [benchmark](results/bench_table.md) |
+| Runs that ended worse than not repairing | **2 / 66 (3%)** | [benchmark](results/bench_table.md) |
+| Clean data changed by mistake | **0 / 3 runs** | [benchmark](results/bench_table.md) |
+| Crashed pipeline (renamed column) restored | **3 / 3 seeds** | [benchmark](results/bench_table.md) |
+
+Detection is the strong part. Repair wins back a modest share of the loss, and the LLM policy does not beat the rules; see [Week 5](#week-5-the-benchmark) and the [real-data tests](#tested-on-real-data).
+
 See [BUILD_PLAN.md](BUILD_PLAN.md) for the full design. The previous tabular-only version (v3) is in [`legacy/v3`](legacy/v3) and tagged `v3-tabular`.
 
 ---
@@ -291,6 +307,27 @@ def predict(model, df): ...   # -> class probabilities, columns in the order of 
 It is checked by behaviour, not by reading it. For example, the runner transforms half of the validation rows on their own: if a row comes out differently, `preprocess` uses statistics of the evaluation data. It also catches state refitted on evaluation rows, features built from the label, features equal to the label, lost rows, crashes and malformed predictions. The real test labels never enter the sandbox. With an LLM enabled, the agent proposes a fix as a diff; you only see it if the fixed file passes every check, and it is only used if you accept it.
 
 You get a ZIP: repaired data, a cell-by-cell list of changes, the contract, the report, the full trace, the model and the code diff.
+
+#### Tested on real data
+
+Two datasets the agent was not built on, run locally through the same job code the service uses (rules policy, approving every request):
+
+| Dataset | What happened |
+|---|---|
+| Network traffic, 97,094 rows, 15 apps, tabular only | Given the label column, set the column types right, left out the row-number column (it gives the row order away) and reported that one app has 80% of the rows. No repair was needed and none was made. |
+| Book covers by genre, 900 books, cover image + title + numbers ([dataset](https://huggingface.co/datasets/judging-book-covers/book-covers-by-genre), CC BY-NC 4.0) | Given the label column, found the image and text columns and left out ids, hashes and author names. Test macro-F1 0.676 → 0.687 (about 2 of 180 books, within noise). |
+
+**Recovery from wrong labels** (24% of the training genres changed, same 180 test books, 4 seeds):
+
+| | Test macro-F1 |
+|---|---|
+| Correct labels | 0.627 ± 0.021 |
+| Wrong labels | 0.567 ± 0.010 |
+| Wrong labels, repaired by the agent | 0.567 ± 0.009 |
+
+**Recovered: 0%.** The label check fired in every run but could not tell which labels were wrong: only about a third of the rows it removed were actually mislabelled (24% would be chance). Its confidence comes from a model that is itself only about 60% accurate. When a repair hurt validation, the agent rolled it back, so it never made the data worse. The same test on a sample of the network data gave no usable number: there, wrong labels did not lower the score at all (0.484 vs 0.486 over 4 seeds).
+
+These runs found three problems, now fixed: row-number columns used as features, uneven classes not mentioned, and images reported missing for tables that never had any.
 
 **Limits.** Classification only (binary and multiclass); no regression, multilabel, detection or whole notebooks. Your own data has no ground truth, so the report can show that a score changed, not that every problem was found. The thresholds were set on the fashion data and may be too strict or too loose on yours.
 

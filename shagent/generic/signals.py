@@ -278,7 +278,26 @@ def error_slices(
         for c, f in cur["class_f1"].items()
         if p0["class_f1"].get(c, 0) - f > CLASS_F1_DROP
     }
-    ece_change = cur["ece"] - p0["ece"]
+    # A healthy model trained with another seed also differs from the reference model on small
+    # slices. Only what is worse than *every* healthy model counts as a change.
+    for healthy in p0.get("healthy_runs", []):
+        still = {
+            s["slice"]
+            for s in _slice_signals(
+                cur["val_slices"],
+                healthy["val_slices"],
+                cur["val_error"],
+                healthy["val_error"],
+                "val errors",
+            )
+        }
+        found = [s for s in found if s["kind"] != "val errors" or s["slice"] in still]
+        drops = {
+            c: d
+            for c, d in drops.items()
+            if healthy["class_f1"].get(c, 0) - cur["class_f1"][c] > CLASS_F1_DROP
+        }
+    ece_change = min((cur["ece"] - h["ece"] for h in [p0, *p0.get("healthy_runs", [])]), key=abs)
     ece_limit = max(ECE_CHANGE, 2 / np.sqrt(len(val_y)))  # ECE is noisy on small val sets
     perf = {
         "val_error": [round(p0["val_error"], 4), round(cur["val_error"], 4)],
@@ -340,9 +359,13 @@ def error_slices(
 
 
 def make_reference(
-    ds, contract, classes, emb, trained=None, suspect_ids=None, seed: int = 0
+    ds, contract, classes, emb, trained=None, suspect_ids=None, seed: int = 0, healthy_runs=()
 ) -> Reference:
-    """Profile a healthy dataset (+ the model trained on it) as the reference."""
+    """Profile a healthy dataset (+ the model trained on it) as the reference.
+
+    *healthy_runs* are more models trained on the same data with other seeds. They show how
+    much a healthy model varies, so that variation is not reported as a fault.
+    """
     text_col = contract.modalities["text"].column
     train = ds.items[ds.items[ds.id_column].isin(ds.ids_in("train"))]
     vocab = vocabulary(train[text_col])
@@ -356,5 +379,10 @@ def make_reference(
             "suspect_ids": suspect_ids,
         }
     ref = build_reference(view, emb, classes, seed=seed, **kw)
+    if kw:
+        ref.perf["healthy_runs"] = [
+            performance(view, ref, emb, classes, t.val_ids, t.val_y, t.val_proba)
+            for t in healthy_runs
+        ]
     ref.vocab = vocab
     return ref

@@ -2,6 +2,8 @@
 
 An agent that **detects, diagnoses and repairs data and model failures in a multimodal (image + text + tabular) ML pipeline**, and measures how well it does that on a benchmark of planted faults.
 
+**[Break a pipe on the project site](https://simran-kalkeri.github.io/self-healing-pipeline-agent/)** and watch recorded runs find and mend it.
+
 **The problem it solves:** ML pipelines often fail quietly. Label noise, leaked validation rows, subgroup drift and spurious shortcuts all lower model quality without raising an error. This agent profiles the data and the model, finds what broke, applies a repair it can roll back, checks that the repair actually helped, and escalates to a human when it can't fix the problem. Every claim is measured against a locked test split.
 
 [![ci](https://github.com/simran-kalkeri/self-healing-pipeline-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/simran-kalkeri/self-healing-pipeline-agent/actions/workflows/ci.yml)
@@ -18,7 +20,7 @@ An agent that **detects, diagnoses and repairs data and model failures in a mult
 |---|---|---|
 | Known fault types detected (F1–F8, 13 scenarios) | **13 / 13 (100%)**, each pinned to the right column, input or class | [fault bench](results/fault_bench_detect.md) |
 | Held-out faults (U1–U8, never used in development) located | **8 / 8 (100%)**, in all 3 seeds | [benchmark](results/bench_table.md) |
-| False alarms on clean data | **0** | [fault bench](results/fault_bench_detect.md) |
+| False alarms on clean data | **0** from the 8 fault tools; **0 of 9** healthy retrained models from the model check ([6 of 9 before a fix](#week-4-faults-the-agent-has-no-tool-for)) | [fault bench](results/fault_bench_detect.md) |
 | Broken rows found (faults that change rows) | recall **59–100%**, precision **83–100%** | [fault bench](results/fault_bench_detect.md) |
 | Lost test F1 won back on held-out faults (rules policy, 3 seeds) | **26%** (random repairs: 8%) | [benchmark](results/bench_table.md) |
 | Lost test F1 won back on known faults (rules policy, 3 seeds) | **17%** (random repairs: 19%) | [benchmark](results/bench_table.md) |
@@ -246,7 +248,8 @@ The eight diagnostics only find the faults they were written for. Week 4 adds a 
 
 What this shows:
 
-- **No false alarm on clean data, and every dev fault is noticed and located.** This includes D1 and D5, which no known tool fires on. The generic layer also notices and locates 9 of the 10 known-fault variants. The exception is F5 (val→train leak), which copies real rows and so changes no distribution. That is exactly why the dedicated leakage tool exists.
+- **No false alarm on clean data at seed 42, and every dev fault is noticed and located.** This includes D1 and D5, which no known tool fires on. The generic layer also notices and locates 9 of the 10 known-fault variants. The exception is F5 (val→train leak), which copies real rows and so changes no distribution. That is exactly why the dedicated leakage tool exists.
+- **Other seeds did raise false alarms; this is fixed.** The reference held one healthy model, so a healthy model trained with another seed looked worse on small slices (mostly `label=Tops`). In the Week 5 benchmark this called a person on clean data at seeds 43 and 44. `profile` now also trains four more healthy models (seeds 101–104), and `error_slices` reports only what is worse than all of them. On clean data with seeds 42–50, false alarms went from 6 of 9 to 0 of 9. Eight fault runs repeated with the fix (F1, F4, F6, F8, U5, U6 at seed 43; F6, U5 at seed 44) are all still caught. Run `profile` again to get the new reference.
 - **Without an LLM, the right outcome is to escalate, and the agent does.** It writes an incident report and makes no harmful change. On D4 the drift tool also fires, so the rules first try reweighting (test F1 0.954 → 0.951, within seed noise). Reweighting cannot explain new category values, so the agent still escalates.
 - **The LLM investigation and generated repairs** are tested here with a scripted model only. Week 5 measures them with a real one.
 - **Sandbox limits:** an AST allow-list plus a separate process is a safety net, not isolation. A container with no network access comes with the Week 7 service.
@@ -416,6 +419,7 @@ self-healing-pipeline-agent/
 ├── app/                     # Streamlit app and the recorded runs it replays
 ├── docker/                  # sandbox and app images, end-to-end check
 ├── Dockerfile, docker-compose.yml   # API, worker, Postgres, app
+├── site/                    # project page; build_data.py fills it from the committed runs
 ├── tests/                   # synthetic fixtures (tests/world.py), no network
 ├── results/                 # committed baseline, detection, heal, unknown and full benchmark numbers
 ├── legacy/v3/               # previous tabular-only version (LangGraph + Groq, Streamlit UI)
@@ -557,9 +561,9 @@ Contributions and issues are welcome.
 
 From [BUILD_PLAN.md](BUILD_PLAN.md) and the open items above:
 
-- Re-run the full benchmark with the stale-weights fix. Since Week 6 the agent removes sample weights once a later repair makes them unnecessary (see the Week 5 case studies). It was checked on one practice fault only (D4: test F1 0.9489 before the fix, 0.9498 after, still not above the 0.9536 of doing nothing), and the published numbers predate it.
+- Re-run the full benchmark with the false-alarm fix (Week 4) and the stale-weights fix. The published numbers predate both. Since Week 6 the agent removes sample weights once a later repair makes them unnecessary (see the Week 5 case studies). It was checked on one practice fault only (D4: test F1 0.9489 before the fix, 0.9498 after, still not above the 0.9536 of doing nothing).
 - Benchmark a larger LLM, more seeds and several severities per fault.
-- Improve the weak spots: label-noise recovery (12%), subgroup shift (15%) and all-null columns (26%).
+- Improve the weak spots (rules policy, 3 seeds): label-noise recovery (21%), all-null columns (5%) and subgroup shift (−2%).
 - Regression, multilabel and object detection; fitted scikit-learn pipelines as input.
 - Object storage and more than one worker machine; a worker without the Docker socket.
 - Calibrate the detection thresholds on more datasets than the fashion one.

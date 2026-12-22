@@ -54,13 +54,24 @@ SCENARIOS = [
 ]
 
 
+# extra healthy models in the reference; never used as benchmark seeds
+HEALTHY_SEEDS = (101, 102, 103, 104)
+
+
 def build(ds, contract, classes, embed, seed: int = 42):
     emb = embed(ds)
     ctx = Context(ds, contract, classes, emb, seed=seed)
     run_all(ctx)
     trained = train_eval(Version(ds, contract), emb, classes, seed)
     ref = make_reference(
-        ds, contract, classes, emb, trained, ctx._cache["label_suggestions"]["id"], seed=seed
+        ds,
+        contract,
+        classes,
+        emb,
+        trained,
+        ctx._cache["label_suggestions"]["id"],
+        seed=seed,
+        healthy_runs=[train_eval(Version(ds, contract), emb, classes, s) for s in HEALTHY_SEEDS],
     )
     ref.save(REFERENCE_DIR)
     print(f"[profile] reference saved to {REFERENCE_DIR} (val F1 {trained.val_f1:.4f})")

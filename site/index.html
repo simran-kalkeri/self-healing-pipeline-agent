@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" data-age="new">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Self-healing pipeline</title>
+    <meta name="description" content="Break a pipe and watch it mend itself. A program that finds what broke in a machine-learning pipeline, repairs it, and takes back any repair that makes things worse." />
+    <meta property="og:title" content="Self-healing pipeline" />
+    <meta property="og:description" content="Break a pipe. It mends itself." />
+    <meta property="og:image" content="https://simran-kalkeri.github.io/self-healing-pipeline-agent/og.jpg" />
+    <link rel="icon" href="icon.svg" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&family=Tilt+Neon&display=swap" />
+    <link rel="stylesheet" href="style.css" />
+    <script>
+      try { if (localStorage.getItem("pipes-age") === "old") document.documentElement.dataset.age = "old" } catch {}
+    </script>
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="name" href="#top">Self-healing pipeline</a>
+      <a href="https://github.com/simran-kalkeri/self-healing-pipeline-agent">Code<span class="wide"> on GitHub</span></a>
+      <button id="age" type="button" aria-pressed="false" aria-label="Dark colours"><span class="coin"></span></button>
+    </header>
+    <main id="top">
+      <section class="hero">
+        <canvas id="pipes" aria-hidden="true"></canvas>
+        <div class="says">
+          <h1><span>Break a pipe.</span> <span>It mends</span> <span>itself.</span></h1>
+          <p>Four pipes feed a model that sorts 37,390 clothes into 30 kinds. Pick one to smash, or tap the glass anywhere.</p>
+          <div class="picks" role="group" aria-label="Pipe to smash">
+            <button type="button" data-pipe="photos">Photos</button>
+            <button type="button" data-pipe="titles">Titles</button>
+            <button type="button" data-pipe="table">Table</button>
+            <button type="button" data-pipe="answers">Answers</button>
+          </div>
+          <p id="story" role="status"></p>
+        </div>
+      </section>
+
+      <section class="hunt" id="hunt">
+        <div class="top">
+          <h2><span id="count">21</span> <span id="count-word">leaks. Can it find them all?</span></h2>
+          <div>
+            <p>We broke the data in 21 ways. Eight of them it had never been built for. Send it in and see how many it finds.</p>
+            <button class="big" type="button" id="send">Send it in</button>
+          </div>
+        </div>
+        <canvas id="maze" aria-hidden="true"></canvas>
+        <div class="card" id="card" hidden>
+          <button type="button" id="back" aria-label="Previous leak"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" /></svg></button>
+          <div role="status">
+            <p class="fault" id="fault"></p>
+            <p id="result"></p>
+          </div>
+          <button type="button" id="next" aria-label="Next leak"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8" /></svg></button>
+        </div>
+      </section>
+
+      <section class="yours" id="yours">
+        <div class="top">
+          <h2>On your data, it asks first.</h2>
+          <p id="ask" role="status">Give it your own table, with photos if you have them. It found a leak and has a patch ready. Should it go ahead?</p>
+          <div class="choose">
+            <button class="big" type="button" id="yes">Yes, mend it</button>
+            <button class="big line" type="button" id="no">No, leave it</button>
+          </div>
+        </div>
+        <canvas id="valve" aria-hidden="true"></canvas>
+      </section>
+    </main>
+    <footer>
+      <p>Made by Simran Kalkeri. Every number here comes from recorded runs in the <a href="https://github.com/simran-kalkeri/self-healing-pipeline-agent/blob/main/results/bench_table.md">results</a>.</p>
+    </footer>
+  </body>
+</html>

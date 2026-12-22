@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import inspect
 import json
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -15,6 +17,7 @@ from shagent.agent.policy import LLMPolicy
 from shagent.agent.schemas import Budget
 from shagent.agent.skills import SkillLibrary
 from shagent.agent.training import train_eval
+from shagent.benchmark import run_benchmark
 from shagent.diagnostics import run_all
 from shagent.faults import inject
 from shagent.generic.reference import Reference
@@ -22,6 +25,7 @@ from shagent.generic.signals import error_slices, make_reference, profile_shift
 from shagent.generic.view import build_view
 from shagent.repairs import RepairInput, Version, apply
 from shagent.repairs.sandbox import SandboxError, check_code, run_table
+from shagent.unknown_bench import HEALTHY_SEEDS
 
 
 @pytest.fixture(scope="module")
@@ -53,6 +57,39 @@ def test_clean_data_matches_its_reference(world, reference):
     shift, slices = _generic(world, reference, world[0])
     assert not shift.fired, shift.summary
     assert not slices.fired, slices.summary
+
+
+def test_what_a_healthy_retrained_model_also_does_is_not_a_fault(world, reference):
+    ds, contract, classes = world
+    ctx = _context(ds, contract, classes)
+    run_all(ctx)
+    view = build_view(ds, contract, set(reference.vocab))
+    trained = train_eval(Version(ds, contract), ctx.embeddings, classes)
+
+    def failing_on(k):
+        """The healthy model, but it takes a third of class k for class k + 1."""
+        proba = trained.val_proba.copy()
+        bad = np.flatnonzero(trained.val_y == k)[::3]
+        proba[bad] = np.roll(proba[bad], 1, axis=1)
+        return replace(trained, val_proba=proba)
+
+    def fires(ref, model):
+        return error_slices(
+            view, ref, ctx.embeddings, classes, model.val_ids, model.val_y, model.val_proba
+        ).fired
+
+    one, other = 0, 2
+    ref = make_reference(
+        ds, contract, classes, ctx.embeddings, trained, healthy_runs=[failing_on(one)]
+    )
+    assert fires(reference, failing_on(one))  # a single reference model calls it a fault
+    assert not fires(ref, failing_on(one))
+    assert fires(ref, failing_on(other))  # anything else is still caught
+
+
+def test_healthy_seeds_are_not_benchmark_seeds():
+    default = inspect.signature(run_benchmark).parameters["seeds"].default
+    assert not set(HEALTHY_SEEDS) & set(default)
 
 
 DEV = [

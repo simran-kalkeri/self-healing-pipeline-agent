@@ -303,4 +303,32 @@ const answer = async (yes) => {
 $("#yes").onclick = () => answer(true)
 $("#no").onclick = () => answer(false)
 
+/* ---------- run it yourself: copying a command fills its glass tube ---------- */
+const NEED = {
+  watch: "You need Python 3.11 or newer. No key, no data and no training.",
+  own: "You need Docker. Bring a table, and photos if you have them. It all stays on your computer.",
+}
+const tabs = document.querySelectorAll("[data-show]")
+for (const tab of tabs) tab.onclick = () => {
+  for (const t of tabs) {
+    t.setAttribute("aria-pressed", t === tab)
+    $(`#${t.dataset.show}`).hidden = t !== tab
+  }
+  $("#need").textContent = NEED[tab.dataset.show]
+}
+for (const button of document.querySelectorAll(".tube button")) button.onclick = async () => {
+  const tube = button.parentElement, code = tube.querySelector("code")
+  try {
+    await navigator.clipboard.writeText(code.textContent)
+    button.textContent = "Copied"
+  } catch { // copying is blocked: select the command, so it can be copied by hand
+    getSelection().selectAllChildren(code)
+    button.textContent = "Selected"
+  }
+  tube.classList.add("full")
+  await wait(1800)
+  tube.classList.remove("full")
+  button.textContent = "Copy"
+}
+
 document.fonts?.ready.then(() => hero.draw())

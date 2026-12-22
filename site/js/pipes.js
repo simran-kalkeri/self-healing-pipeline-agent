@@ -89,8 +89,8 @@ export class Scene {
     canvas.addEventListener("pointerleave", () => (this.pointer = null))
     canvas.addEventListener("click", (e) => { const hit = this.hit(...place(e)); if (hit) onTap?.(hit) })
     new ResizeObserver(() => this.fit()).observe(canvas)
-    new IntersectionObserver(([e]) => {
-      this.seen = e.isIntersecting
+    new IntersectionObserver((changes) => {
+      this.seen = changes.at(-1).isIntersecting
       if (this.seen) this.wake()
     }).observe(canvas)
     this.fit()

@@ -65,10 +65,23 @@ header a:not(.name) { font-weight: 600; background: var(--wall); border-radius: 
 .yours .top p { min-height: 4.5em; align-self: end; }
 .choose { display: flex; flex-wrap: wrap; gap: 12px; align-self: start; }
 .yours canvas { height: clamp(250px, 38vh, 400px); }
+.run { background: #ffd52e; color: #35120a; --act: #35120a; --act-ink: #fff; padding: clamp(60px, 9vh, 120px) 0; }
+[data-age="old"] .run { background: #e2ab1f; }
+.run .top > div { display: grid; gap: 18px; }
+.run .top p { max-width: 40ch; min-height: 3em; }
+.run .big[aria-pressed="false"] { background: none; color: inherit; box-shadow: inset 0 0 0 3px currentColor; }
+.tubes { list-style: none; padding: 0 var(--gut); margin: 34px 0 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.tubes[hidden] { display: none; }
+.tubes p { max-width: none; font-weight: 600; margin: 10px 0 8px; }
+.tube { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 16px; background: #fff; border-radius: 99px; padding: 8px 8px 8px 28px; box-shadow: 6px 9px 0 #b98f0080; }
+.tube::before { content: ""; position: absolute; z-index: -1; inset: 6px; border-radius: 99px; background: #12a883; clip-path: inset(0 100% 0 0 round 99px); transition: clip-path 0.55s; }
+.tube.full::before { clip-path: inset(0 0 0 0 round 99px); }
+.tube code { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; white-space: nowrap; font: 600 clamp(15px, 1.2vw, 20px)/2 ui-monospace, Consolas, monospace; }
+.tube button { font-weight: 700; min-width: 112px; padding: 10px 18px; border-radius: 99px; background: #a94818; color: #fff; }
 footer { background: var(--wall); padding: 34px var(--gut); }
 footer p { max-width: none; }
 
-@media (max-width: 480px) { .wide { display: none; } .picks { gap: 6px; } .picks button { padding: 10px 13px; font-size: 15px; } }
+@media (max-width: 480px) { .run .choose { gap: 8px; } .run .big { padding: 13px 16px; font-size: 15px; } header a:not(.name) { font-size: 13px; } .wide { display: none; } .picks { gap: 6px; } .picks button { padding: 10px 13px; font-size: 15px; } }
 @media (max-width: 900px) {
   .hero { height: auto; max-height: none; padding-top: 80px; }
   .hero canvas { position: static; height: 410px; }
@@ -79,6 +92,8 @@ footer p { max-width: none; }
   .top, .yours .top { grid-template-columns: 1fr; }
   .yours h2 { grid-row: auto; }
   .hunt canvas { height: 680px; }
+  .tube { padding-left: 20px; gap: 10px; }
+  .tube button { min-width: 92px; padding: 10px 12px; }
   .card { gap: 12px; min-height: 9.5em; }
   .card button { width: 48px; height: 48px; }
   header { gap: 14px; }

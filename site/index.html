@@ -20,6 +20,7 @@
   <body>
     <header>
       <a class="name" href="#top">Self-healing pipeline</a>
+      <a href="#run">Run it</a>
       <a href="https://github.com/simran-kalkeri/self-healing-pipeline-agent">Code<span class="wide"> on GitHub</span></a>
       <button id="age" type="button" aria-pressed="false" aria-label="Dark colours"><span class="coin"></span></button>
     </header>
@@ -68,6 +69,33 @@
           </div>
         </div>
         <canvas id="valve" aria-hidden="true"></canvas>
+      </section>
+
+      <section class="run" id="run">
+        <div class="top">
+          <h2>Run it yourself.</h2>
+          <div>
+            <div class="choose" role="group" aria-label="What to run">
+              <button class="big" type="button" data-show="watch" aria-pressed="true">Watch it work</button>
+              <button class="big" type="button" data-show="own" aria-pressed="false">Use my own data</button>
+            </div>
+            <p id="need" role="status">You need Python 3.11 or newer. No key, no data and no training.</p>
+          </div>
+        </div>
+        <ol id="watch" class="tubes">
+          <li><p>Get the code.</p><div class="tube"><code>git clone https://github.com/simran-kalkeri/self-healing-pipeline-agent</code><button type="button" aria-label="Copy: git clone https://github.com/simran-kalkeri/self-healing-pipeline-agent">Copy</button></div></li>
+          <li><div class="tube"><code>cd self-healing-pipeline-agent</code><button type="button" aria-label="Copy: cd self-healing-pipeline-agent">Copy</button></div></li>
+          <li><p>Install what the app needs.</p><div class="tube"><code>pip install -r app/requirements.txt</code><button type="button" aria-label="Copy: pip install -r app/requirements.txt">Copy</button></div></li>
+          <li><p>Open the app. It comes up at localhost:8501.</p><div class="tube"><code>streamlit run app/streamlit_app.py</code><button type="button" aria-label="Copy: streamlit run app/streamlit_app.py">Copy</button></div></li>
+        </ol>
+        <ol id="own" class="tubes" hidden>
+          <li><p>Get the code.</p><div class="tube"><code>git clone https://github.com/simran-kalkeri/self-healing-pipeline-agent</code><button type="button" aria-label="Copy: git clone https://github.com/simran-kalkeri/self-healing-pipeline-agent">Copy</button></div></li>
+          <li><div class="tube"><code>cd self-healing-pipeline-agent</code><button type="button" aria-label="Copy: cd self-healing-pipeline-agent">Copy</button></div></li>
+          <li><p>Make a settings file, then write any password after POSTGRES_PASSWORD in it. On Linux, fill in DOCKER_GID too.</p><div class="tube"><code>cp .env.example .env</code><button type="button" aria-label="Copy: cp .env.example .env">Copy</button></div></li>
+          <li><p>Build and start it. The first time takes a while.</p><div class="tube"><code>docker compose --profile build-only build</code><button type="button" aria-label="Copy: docker compose --profile build-only build">Copy</button></div></li>
+          <li><div class="tube"><code>docker compose up -d --wait</code><button type="button" aria-label="Copy: docker compose up -d --wait">Copy</button></div></li>
+          <li><p>Get your key, then open localhost:8501 and paste it in.</p><div class="tube"><code>docker compose exec api python -m shagent.service.admin add-user me</code><button type="button" aria-label="Copy: docker compose exec api python -m shagent.service.admin add-user me">Copy</button></div></li>
+        </ol>
       </section>
     </main>
     <footer>
